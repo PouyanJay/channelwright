@@ -22,6 +22,7 @@ First release.
 ### Requirements
 
 - Python 3.11 or newer, the oldest version that still receives security fixes. Tested in CI on 3.11 and 3.15.
+- macOS, Linux and Windows. On Windows the skills find Python through the `py` launcher, and CI runs the suite there too.
 
 ### Verification status
 

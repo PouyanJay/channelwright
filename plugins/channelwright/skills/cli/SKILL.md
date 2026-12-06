@@ -15,7 +15,12 @@ Throughout channelwright, `cw` is shorthand for that command. From a sibling ski
 
 Output is JSON on stdout. Progress and errors go to stderr. Requires Python 3.11 or newer; nothing to install.
 
-**Which Python.** If `python3 --version` is older than 3.11 (the Python built into macOS is 3.9), use the newest `python3.N` on the PATH with N of 11 or more, such as `python3.13`, in place of `python3` for every `cw` command in this session. If there is none, `cw` exits with a message saying so: hand over to the `setup` skill, which helps the user install one.
+**Which Python.** Before the first `cw` command in a session, find an interpreter whose `--version` prints Python 3.11 or newer, and use it wherever channelwright says `python3`:
+
+- macOS and Linux: `python3`. If it is older than 3.11 (the Python built into macOS is 3.9), the newest `python3.N` on the PATH with N of 11 or more, such as `python3.13`.
+- Windows: try `py -3` (the Python launcher), then `python`, then `python3`. On Windows `python` and `python3` can be Microsoft Store placeholders that print nothing or open the Store; a command that does not print a version does not count.
+
+If none qualifies, `cw` cannot run: hand over to the `setup` skill, which helps the user install one.
 
 ## Where to run it
 

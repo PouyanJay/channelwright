@@ -10,8 +10,9 @@ from pathlib import Path
 if sys.version_info < (3, 11):
     sys.exit(
         "channelwright needs Python 3.11 or newer; this is Python %d.%d. "
-        "Run cw.py with a newer python3.x if one is installed, or install one "
-        "(on a Mac: `brew install python`, or https://www.python.org/downloads/)."
+        "Run cw.py with a newer Python if one is installed (python3.N, or `py -3` "
+        "on Windows), or install one from https://www.python.org/downloads/ "
+        "(on a Mac, `brew install python` also works)."
         % sys.version_info[:2]
     )
 

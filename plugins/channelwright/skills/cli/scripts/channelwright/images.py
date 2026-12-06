@@ -11,10 +11,17 @@ import base64
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Iterable, Optional
 
 from . import config, transport
+
+
+def _pip(package: str) -> str:
+    """Install hint that names the interpreter running cw, so it is right on every OS."""
+    python = f'"{sys.executable}"' if sys.executable else "python3"
+    return f"`{python} -m pip install {package}`"
 
 DEFAULT_MODEL = "gpt-image-2.6-sunburst"
 THUMB_WIDTH, THUMB_HEIGHT = 1280, 720
@@ -121,7 +128,7 @@ def _fit_ffmpeg(source: Path, destination: Path, width: int, height: int, max_by
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise MissingDependency(
-            "Fitting a thumbnail needs Pillow (`python3 -m pip install pillow`) or ffmpeg."
+            f"Fitting a thumbnail needs Pillow ({_pip('pillow')}) or ffmpeg."
         )
     destination = destination.with_suffix(".jpg")
     scale = (f"scale={width}:{height}:force_original_aspect_ratio=increase,"
@@ -138,7 +145,7 @@ def contact_sheet(sources: Iterable[Path], destination: Path) -> dict:
     """Show each thumbnail at feed sizes on dark and light backgrounds, for a legibility check."""
     image_module = _pillow()
     if image_module is None:
-        raise MissingDependency("The contact sheet needs Pillow (`python3 -m pip install pillow`).")
+        raise MissingDependency(f"The contact sheet needs Pillow ({_pip('pillow')}).")
     sources = list(sources)
     if not sources:
         raise ValueError("Give at least one image.")
@@ -190,7 +197,7 @@ def render_svg(source: Path, destination: Path, width: int = THUMB_WIDTH,
         except ImportError as exc:
             raise MissingDependency(
                 "Rendering SVG needs one of: rsvg-convert (librsvg), inkscape, ImageMagick, "
-                "or `python3 -m pip install cairosvg`."
+                f"or {_pip('cairosvg')}."
             ) from exc
         cairosvg.svg2png(url=str(source), write_to=str(destination),
                          output_width=width, output_height=height)

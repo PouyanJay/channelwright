@@ -30,7 +30,7 @@ In Claude Code and Cowork the skills are also slash commands, for example `/chan
 
 ## What it needs
 
-- Python 3.11 or newer for the bundled command-line tool (the one built into macOS is too old; `setup` helps you install a current one). Nothing else to install.
+- Python 3.11 or newer for the bundled command-line tool on macOS, Windows or Linux (the one built into macOS is too old; `setup` helps you install a current one). Nothing else to install.
 - For publishing and analytics: a free Google Cloud project that you create. `setup` walks you through it in about ten minutes.
 - For AI-generated thumbnail art: optional. An OpenAI API key, or any image tool you already use. Designed thumbnails work with no account at all.
 

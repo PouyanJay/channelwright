@@ -49,7 +49,7 @@ Then say "set up channelwright".
 
 ## Requirements
 
-- Python 3.11 or newer on the machine where Claude runs commands. No packages to install. The Python built into macOS is 3.9, which is too old; `brew install python` or the [python.org installer](https://www.python.org/downloads/) gives you a current one, and `setup` helps if it is missing.
+- Python 3.11 or newer on the machine where Claude runs commands. No packages to install. The Python built into macOS is 3.9, which is too old; `brew install python` or the [python.org installer](https://www.python.org/downloads/) gives you a current one. On Windows, use the python.org installer; channelwright finds it through the `py` launcher. `setup` helps if Python is missing.
 - Optional: [Pillow](https://python-pillow.org) for the feed-size preview sheet, `ffmpeg` for video frames, and an SVG renderer (`rsvg-convert`, Inkscape or ImageMagick) for designed thumbnails. `cw doctor` reports what is present.
 - A Google account that owns a YouTube channel, for publishing and analytics.
 

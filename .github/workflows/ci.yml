@@ -10,18 +10,24 @@ permissions:
 
 jobs:
   test:
-    name: tests (python ${{ matrix.python }}${{ matrix.extras && ', with image tools' || '' }})
-    runs-on: ubuntu-latest
+    name: tests (${{ matrix.os }}, python ${{ matrix.python }}${{ matrix.extras && ', with image tools' || '' }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # Oldest supported version, standard library only: proves nothing needs installing.
-          - python: "3.11"
+          - os: ubuntu-latest
+            python: "3.11"
             extras: false
           # Newest release, with the optional image tools.
-          - python: "3.15"
+          - os: ubuntu-latest
+            python: "3.15"
             extras: true
+          # Windows: paths, the config folder under APPDATA, and files without POSIX modes.
+          - os: windows-latest
+            python: "3.15"
+            extras: false
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
