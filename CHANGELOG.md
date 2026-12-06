@@ -19,6 +19,10 @@ First release.
 - Safety gates: private by default, `--allow-public` for release, `--confirm` for replies, mandatory owner declarations, no delete command, pinned endpoints
 - Marketplace manifest so the repository can be added as a plugin source
 
+### Requirements
+
+- Python 3.11 or newer, the oldest version that still receives security fixes. Tested in CI on 3.11 and 3.15.
+
 ### Verification status
 
 - Automated: the full suite runs the real CLI against a local stand-in for the Google and OpenAI endpoints, covering sign-in flows, token renewal, resumable upload with a mid-upload failure, follow-up steps, safety gates, analytics mapping, and image helpers.

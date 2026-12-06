@@ -13,7 +13,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/cw.py" <command> [options]
 
 Throughout channelwright, `cw` is shorthand for that command. From a sibling skill the path is `${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py`. If `${CLAUDE_SKILL_DIR}` is not expanded in this environment, substitute this skill's base directory.
 
-Output is JSON on stdout. Progress and errors go to stderr. Requires Python 3.9 or newer; nothing to install.
+Output is JSON on stdout. Progress and errors go to stderr. Requires Python 3.11 or newer; nothing to install.
+
+**Which Python.** If `python3 --version` is older than 3.11 (the Python built into macOS is 3.9), use the newest `python3.N` on the PATH with N of 11 or more, such as `python3.13`, in place of `python3` for every `cw` command in this session. If there is none, `cw` exits with a message saying so: hand over to the `setup` skill, which helps the user install one.
 
 ## Where to run it
 

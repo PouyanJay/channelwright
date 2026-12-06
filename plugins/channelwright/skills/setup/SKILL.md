@@ -17,7 +17,9 @@ Speak in plain language. Do not show paths, JSON, or command output unless the u
 
 ## 0. Look before asking
 
-Run `cw doctor`. Note what is already ready. If the user is signed in, run `cw channel` and `cw videos list --max 15` and use the results to pre-fill the profile, then confirm instead of asking from scratch.
+Run `cw doctor`. If it says channelwright needs a newer Python and the `cli` skill's "Which Python" rule finds none, stop and help the user install one before anything else: on a Mac, `brew install python` if they have Homebrew, otherwise the installer from python.org; on Linux, their package manager. They run the installer themselves. Then run `cw doctor` again.
+
+Note what is already ready. If the user is signed in, run `cw channel` and `cw videos list --max 15` and use the results to pre-fill the profile, then confirm instead of asking from scratch.
 
 ## 1. Workspace and profile
 
