@@ -1,7 +1,7 @@
 import json
 import os
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from support import TINY_PNG, CliTestCase
 
@@ -9,7 +9,7 @@ from channelwright import transport, youtube
 
 
 def future(hours: int = 48) -> str:
-    return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    return (datetime.now(UTC) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
 
 
 class SafetyGates(CliTestCase):
@@ -31,13 +31,17 @@ class SafetyGates(CliTestCase):
         self._no_upload_started()
 
     def test_public_needs_the_approval_flag(self):
-        code, _output, err = self.run_cli("upload", self.video, "--meta", self.meta(privacyStatus="public"))
+        code, _output, err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(privacyStatus="public")
+        )
         self.assertEqual(code, 2)
         self.assertIn("--allow-public", err)
         self._no_upload_started()
 
     def test_scheduling_needs_the_approval_flag(self):
-        code, _output, err = self.run_cli("upload", self.video, "--meta", self.meta(publishAt=future()))
+        code, _output, err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(publishAt=future())
+        )
         self.assertEqual(code, 2)
         self.assertIn("--allow-public", err)
         self._no_upload_started()
@@ -67,7 +71,9 @@ class SafetyGates(CliTestCase):
     def test_oversized_thumbnail_is_refused_before_upload(self):
         big = self.tmp / "big.png"
         big.write_bytes(b"0" * (2 * 1024 * 1024 + 1))
-        code, _output, err = self.run_cli("upload", self.video, "--meta", self.meta(), "--thumbnail", big)
+        code, _output, err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(), "--thumbnail", big
+        )
         self.assertEqual(code, 2)
         self.assertIn("2 MB", err)
         self._no_upload_started()
@@ -80,12 +86,18 @@ class ResumableUpload(CliTestCase):
         self.payload = os.urandom(700 * 1024 + 123)
         self.video = self.tmp / "video.mp4"
         self.video.write_bytes(self.payload)
-        self.meta_dict = youtube.validate_meta(json.loads(self.meta().read_text()), require_declarations=True)
+        self.meta_dict = youtube.validate_meta(
+            json.loads(self.meta().read_text()), require_declarations=True
+        )
 
     def test_chunks_arrive_intact(self):
         seen = []
-        created = youtube.upload_video(self.video, self.meta_dict, chunk_size=256 * 1024,
-                                       progress=lambda sent, total: seen.append(sent))
+        created = youtube.upload_video(
+            self.video,
+            self.meta_dict,
+            chunk_size=256 * 1024,
+            progress=lambda sent, total: seen.append(sent),
+        )
         self.assertEqual(created["id"], "vid-123")
         self.assertEqual(bytes(self.state.upload_bytes), self.payload)
         self.assertEqual(seen[-1], len(self.payload))
@@ -98,8 +110,11 @@ class ResumableUpload(CliTestCase):
         created = youtube.upload_video(self.video, self.meta_dict, chunk_size=256 * 1024)
         self.assertEqual(created["id"], "vid-123")
         self.assertEqual(bytes(self.state.upload_bytes), self.payload)
-        probes = [entry for entry in self.state.calls("PUT", "/upload/session/1")
-                  if entry[3].get("Content-Range", "").startswith("bytes */")]
+        probes = [
+            entry
+            for entry in self.state.calls("PUT", "/upload/session/1")
+            if entry[3].get("Content-Range", "").startswith("bytes */")
+        ]
         self.assertEqual(len(probes), 1)
 
     def test_refuses_a_session_on_another_host(self):
@@ -126,12 +141,25 @@ class UploadCommand(CliTestCase):
 
     def test_upload_then_thumbnail_captions_and_playlist(self):
         code, output, err = self.run_cli(
-            "upload", self.video, "--meta", self.meta(), "--thumbnail", self.thumb,
-            "--captions", self.captions, "--captions-language", "en", "--playlist", "PL1")
+            "upload",
+            self.video,
+            "--meta",
+            self.meta(),
+            "--thumbnail",
+            self.thumb,
+            "--captions",
+            self.captions,
+            "--captions-language",
+            "en",
+            "--playlist",
+            "PL1",
+        )
         self.assertEqual(code, 0, err)
         self.assertEqual(output["videoId"], "vid-123")
         self.assertEqual(output["privacyStatus"], "private")
-        self.assertEqual([step["step"] for step in output["followups"]], ["thumbnail", "captions", "playlist"])
+        self.assertEqual(
+            [step["step"] for step in output["followups"]], ["thumbnail", "captions", "playlist"]
+        )
         self.assertTrue(all(step["ok"] for step in output["followups"]))
         self.assertIn("uploaded 100%", err)
 
@@ -151,8 +179,9 @@ class UploadCommand(CliTestCase):
 
     def test_followup_failure_keeps_the_video_id_and_explains(self):
         self.state.thumbnail_status = 403
-        code, output, _err = self.run_cli("upload", self.video, "--meta", self.meta(),
-                                          "--thumbnail", self.thumb)
+        code, output, _err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(), "--thumbnail", self.thumb
+        )
         self.assertEqual(code, 7)
         self.assertEqual(output["videoId"], "vid-123")
         step = output["followups"][0]
@@ -160,14 +189,16 @@ class UploadCommand(CliTestCase):
         self.assertIn("phone-verified", step["hint"])
 
     def test_public_upload_goes_through_once_approved(self):
-        code, output, _err = self.run_cli("upload", self.video, "--meta",
-                                          self.meta(privacyStatus="public"), "--allow-public")
+        code, output, _err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(privacyStatus="public"), "--allow-public"
+        )
         self.assertEqual(code, 0)
         self.assertEqual(output["privacyStatus"], "public")
 
     def test_captions_need_a_language(self):
-        code, _output, err = self.run_cli("upload", self.video, "--meta", self.meta(),
-                                          "--captions", self.captions)
+        code, _output, err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(), "--captions", self.captions
+        )
         self.assertEqual(code, 2)
         self.assertIn("--captions-language", err)
 

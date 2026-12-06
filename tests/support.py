@@ -52,8 +52,12 @@ def video_item(video_id: str, title: str = "A video", privacy: str = "private") 
         },
         "contentDetails": {"duration": "PT1H2M3S"},
         "statistics": {"viewCount": "1200", "likeCount": "40", "commentCount": "7"},
-        "status": {"privacyStatus": privacy, "uploadStatus": "processed",
-                   "selfDeclaredMadeForKids": False, "embeddable": True},
+        "status": {
+            "privacyStatus": privacy,
+            "uploadStatus": "processed",
+            "selfDeclaredMadeForKids": False,
+            "embeddable": True,
+        },
     }
 
 
@@ -61,11 +65,11 @@ class FakeState:
     """Everything the fake server remembers, so tests can assert on it."""
 
     def __init__(self):
-        self.requests = []          # (method, path, query, headers, body)
+        self.requests = []  # (method, path, query, headers, body)
         self.upload_bytes = bytearray()
         self.upload_meta = None
         self.upload_total = None
-        self.upload_fail_once = False     # accept half a chunk, then answer 503
+        self.upload_fail_once = False  # accept half a chunk, then answer 503
         self.upload_location_override = None
         self.device_pending_polls = 2
         self.flaky_failures = 2
@@ -74,7 +78,11 @@ class FakeState:
         self.puts = []
 
     def calls(self, method: str, path_prefix: str) -> list:
-        return [entry for entry in self.requests if entry[0] == method and entry[1].startswith(path_prefix)]
+        return [
+            entry
+            for entry in self.requests
+            if entry[0] == method and entry[1].startswith(path_prefix)
+        ]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -113,36 +121,79 @@ class Handler(BaseHTTPRequestHandler):
             grant = form.get("grant_type")
             if grant == "authorization_code":
                 if form.get("code") != "good-code" or not form.get("code_verifier"):
-                    return self._send(400, {"error": "invalid_grant", "error_description": "Bad code"})
-                return self._send(200, {"access_token": "at-1", "refresh_token": "rt-1",
-                                        "expires_in": 3600, "scope": " ".join(FULL_SCOPES)})
+                    return self._send(
+                        400, {"error": "invalid_grant", "error_description": "Bad code"}
+                    )
+                return self._send(
+                    200,
+                    {
+                        "access_token": "at-1",
+                        "refresh_token": "rt-1",
+                        "expires_in": 3600,
+                        "scope": " ".join(FULL_SCOPES),
+                    },
+                )
             if grant == "refresh_token":
                 if form.get("refresh_token") == "revoked":
-                    return self._send(400, {"error": "invalid_grant",
-                                            "error_description": "Token has been expired or revoked."})
+                    return self._send(
+                        400,
+                        {
+                            "error": "invalid_grant",
+                            "error_description": "Token has been expired or revoked.",
+                        },
+                    )
                 return self._send(200, {"access_token": "at-refreshed", "expires_in": 3600})
             if grant == "urn:ietf:params:oauth:grant-type:device_code":
                 if state.device_pending_polls > 0:
                     state.device_pending_polls -= 1
                     return self._send(428, {"error": "authorization_pending"})
-                return self._send(200, {"access_token": "at-device", "refresh_token": "rt-device",
-                                        "expires_in": 3600,
-                                        "scope": "https://www.googleapis.com/auth/youtube"})
+                return self._send(
+                    200,
+                    {
+                        "access_token": "at-device",
+                        "refresh_token": "rt-device",
+                        "expires_in": 3600,
+                        "scope": "https://www.googleapis.com/auth/youtube",
+                    },
+                )
             return self._send(400, {"error": "unsupported_grant_type"})
         if path == "/device/code":
-            return self._send(200, {"device_code": "dc-1", "user_code": "ABCD-EFGH",
-                                    "verification_url": "https://www.google.com/device",
-                                    "expires_in": 1800, "interval": 5})
+            return self._send(
+                200,
+                {
+                    "device_code": "dc-1",
+                    "user_code": "ABCD-EFGH",
+                    "verification_url": "https://www.google.com/device",
+                    "expires_in": 1800,
+                    "interval": 5,
+                },
+            )
         if path == "/revoke":
             return self._send(200, {})
 
         # ---- everything below needs a bearer token -----------------------
         if not (self.headers.get("Authorization") or "").startswith("Bearer "):
-            return self._send(401, {"error": {"code": 401, "message": "Missing token",
-                                              "errors": [{"reason": "authError"}]}})
+            return self._send(
+                401,
+                {
+                    "error": {
+                        "code": 401,
+                        "message": "Missing token",
+                        "errors": [{"reason": "authError"}],
+                    }
+                },
+            )
         if state.quota_exhausted:
-            return self._send(403, {"error": {"code": 403, "message": "Quota exceeded",
-                                              "errors": [{"reason": "quotaExceeded"}]}})
+            return self._send(
+                403,
+                {
+                    "error": {
+                        "code": 403,
+                        "message": "Quota exceeded",
+                        "errors": [{"reason": "quotaExceeded"}],
+                    }
+                },
+            )
 
         # ---- YouTube Data API --------------------------------------------
         if path == "/youtube/v3/channels":
@@ -152,16 +203,29 @@ class Handler(BaseHTTPRequestHandler):
             if query.get("forHandle") == "@nobody":
                 return self._send(200, {"items": []})
             mine = query.get("mine") == "true"
-            return self._send(200, {"items": [{
-                "id": "UC-mine" if mine else "UC-other",
-                "snippet": {"title": "My Channel" if mine else "Reference Channel",
-                            "customUrl": "@mine" if mine else query.get("forHandle", "@other"),
-                            "description": "About"},
-                "statistics": {"subscriberCount": "1500", "viewCount": "90000", "videoCount": "60"},
-                "contentDetails": {"relatedPlaylists": {"uploads": "UU-uploads"}},
-                "brandingSettings": {"channel": {"keywords": "ai ml"}, "image": {}},
-                "status": {"madeForKids": False, "longUploadsStatus": "allowed"},
-            }]})
+            return self._send(
+                200,
+                {
+                    "items": [
+                        {
+                            "id": "UC-mine" if mine else "UC-other",
+                            "snippet": {
+                                "title": "My Channel" if mine else "Reference Channel",
+                                "customUrl": "@mine" if mine else query.get("forHandle", "@other"),
+                                "description": "About",
+                            },
+                            "statistics": {
+                                "subscriberCount": "1500",
+                                "viewCount": "90000",
+                                "videoCount": "60",
+                            },
+                            "contentDetails": {"relatedPlaylists": {"uploads": "UU-uploads"}},
+                            "brandingSettings": {"channel": {"keywords": "ai ml"}, "image": {}},
+                            "status": {"madeForKids": False, "longUploadsStatus": "allowed"},
+                        }
+                    ]
+                },
+            )
         if path == "/youtube/v3/playlistItems" and method == "GET":
             wanted = int(query.get("maxResults", 50))
             if query.get("pageToken") == "page2":
@@ -175,9 +239,19 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/youtube/v3/playlistItems" and method == "POST":
             return self._send(200, {"id": "pli-1"})
         if path == "/youtube/v3/playlists" and method == "GET":
-            return self._send(200, {"items": [{"id": "PL1", "snippet": {"title": "Series"},
-                                               "status": {"privacyStatus": "public"},
-                                               "contentDetails": {"itemCount": 4}}]})
+            return self._send(
+                200,
+                {
+                    "items": [
+                        {
+                            "id": "PL1",
+                            "snippet": {"title": "Series"},
+                            "status": {"privacyStatus": "public"},
+                            "contentDetails": {"itemCount": 4},
+                        }
+                    ]
+                },
+            )
         if path == "/youtube/v3/playlists" and method == "POST":
             return self._send(200, {"id": "PL-new"})
         if path == "/youtube/v3/videos" and method == "GET":
@@ -187,13 +261,29 @@ class Handler(BaseHTTPRequestHandler):
             state.puts.append(json.loads(body.decode()))
             return self._send(200, {"id": json.loads(body.decode())["id"]})
         if path == "/youtube/v3/commentThreads":
-            return self._send(200, {"items": [{
-                "id": "thread-1",
-                "snippet": {"videoId": "v1", "totalReplyCount": 0, "topLevelComment": {
-                    "id": "comment-1",
-                    "snippet": {"authorDisplayName": "Viewer", "textDisplay": "How does this scale?",
-                                "likeCount": 3, "publishedAt": "2026-02-01T00:00:00Z"}}},
-            }]})
+            return self._send(
+                200,
+                {
+                    "items": [
+                        {
+                            "id": "thread-1",
+                            "snippet": {
+                                "videoId": "v1",
+                                "totalReplyCount": 0,
+                                "topLevelComment": {
+                                    "id": "comment-1",
+                                    "snippet": {
+                                        "authorDisplayName": "Viewer",
+                                        "textDisplay": "How does this scale?",
+                                        "likeCount": 3,
+                                        "publishedAt": "2026-02-01T00:00:00Z",
+                                    },
+                                },
+                            },
+                        }
+                    ]
+                },
+            )
         if path == "/youtube/v3/comments" and method == "POST":
             return self._send(200, {"id": "reply-1"})
 
@@ -202,7 +292,8 @@ class Handler(BaseHTTPRequestHandler):
             state.upload_meta = json.loads(body.decode())
             state.upload_total = int(self.headers.get("X-Upload-Content-Length"))
             location = state.upload_location_override or (
-                f"http://127.0.0.1:{self.server.server_port}/upload/session/1")
+                f"http://127.0.0.1:{self.server.server_port}/upload/session/1"
+            )
             return self._send(200, {}, {"Location": location})
         if path == "/upload/session/1" and method == "PUT":
             content_range = self.headers.get("Content-Range", "")
@@ -223,10 +314,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._resume_answer()
         if path == "/upload/youtube/v3/thumbnails/set":
             if state.thumbnail_status != 200:
-                return self._send(state.thumbnail_status, {"error": {
-                    "code": state.thumbnail_status,
-                    "message": "The authenticated user doesn't have permissions to upload and set custom video thumbnails.",
-                    "errors": [{"reason": "forbidden"}]}})
+                return self._send(
+                    state.thumbnail_status,
+                    {
+                        "error": {
+                            "code": state.thumbnail_status,
+                            "message": (
+                                "The authenticated user doesn't have permissions "
+                                "to upload and set custom video thumbnails."
+                            ),
+                            "errors": [{"reason": "forbidden"}],
+                        }
+                    },
+                )
             return self._send(200, {"items": [{}]})
         if path == "/upload/youtube/v3/captions":
             return self._send(200, {"id": "cap-1"})
@@ -234,19 +334,37 @@ class Handler(BaseHTTPRequestHandler):
         # ---- analytics ---------------------------------------------------
         if path == "/analytics/v2/reports":
             if query.get("dimensions") == "video":
-                return self._send(200, {
-                    "columnHeaders": [{"name": "video"}, {"name": "views"}],
-                    "rows": [["v1", 900], ["v2", 300]]})
-            return self._send(200, {
-                "columnHeaders": [{"name": name} for name in query.get("metrics", "").split(",")],
-                "rows": [[index + 1 for index, _ in enumerate(query.get("metrics", "").split(","))]]})
+                return self._send(
+                    200,
+                    {
+                        "columnHeaders": [{"name": "video"}, {"name": "views"}],
+                        "rows": [["v1", 900], ["v2", 300]],
+                    },
+                )
+            return self._send(
+                200,
+                {
+                    "columnHeaders": [
+                        {"name": name} for name in query.get("metrics", "").split(",")
+                    ],
+                    "rows": [
+                        [index + 1 for index, _ in enumerate(query.get("metrics", "").split(","))]
+                    ],
+                },
+            )
 
         # ---- OpenAI ------------------------------------------------------
         if path == "/openai/v1/images/generations":
             request = json.loads(body.decode())
             encoded = base64.b64encode(TINY_PNG).decode()
-            return self._send(200, {"data": [{"b64_json": encoded}] * request.get("n", 1),
-                                    "size": request.get("size"), "usage": {"total_tokens": 10}})
+            return self._send(
+                200,
+                {
+                    "data": [{"b64_json": encoded}] * request.get("n", 1),
+                    "size": request.get("size"),
+                    "usage": {"total_tokens": 10},
+                },
+            )
 
         return self._send(404, {"error": {"code": 404, "message": f"No route for {method} {path}"}})
 
@@ -259,21 +377,31 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         self._handle("GET")
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
         self._handle("POST")
 
-    def do_PUT(self):  # noqa: N802
+    def do_PUT(self):
         self._handle("PUT")
 
 
 _ENV_KEYS = (
-    "CHANNELWRIGHT_HOME", "CHANNELWRIGHT_YOUTUBE_API", "CHANNELWRIGHT_UPLOAD_API",
-    "CHANNELWRIGHT_ANALYTICS_API", "CHANNELWRIGHT_TOKEN_URL", "CHANNELWRIGHT_DEVICE_URL",
-    "CHANNELWRIGHT_AUTH_URL", "CHANNELWRIGHT_REVOKE_URL", "CHANNELWRIGHT_CLIENT_FILE",
-    "CHANNELWRIGHT_IMAGE_MODEL", "OPENAI_BASE_URL", "OPENAI_API_KEY", "NO_PROXY", "no_proxy",
+    "CHANNELWRIGHT_HOME",
+    "CHANNELWRIGHT_YOUTUBE_API",
+    "CHANNELWRIGHT_UPLOAD_API",
+    "CHANNELWRIGHT_ANALYTICS_API",
+    "CHANNELWRIGHT_TOKEN_URL",
+    "CHANNELWRIGHT_DEVICE_URL",
+    "CHANNELWRIGHT_AUTH_URL",
+    "CHANNELWRIGHT_REVOKE_URL",
+    "CHANNELWRIGHT_CLIENT_FILE",
+    "CHANNELWRIGHT_IMAGE_MODEL",
+    "OPENAI_BASE_URL",
+    "OPENAI_API_KEY",
+    "NO_PROXY",
+    "no_proxy",
     "XDG_CONFIG_HOME",
 )
 
@@ -285,26 +413,30 @@ class CliTestCase(unittest.TestCase):
         self.state = FakeState()
         handler = type("BoundHandler", (Handler,), {"state": self.state})
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=0.02), daemon=True)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=0.02), daemon=True
+        )
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_port}"
         self.tmp = Path(tempfile.mkdtemp(prefix="cw-test-"))
         self.home = self.tmp / "home"
 
         self._saved_env = {key: os.environ.get(key) for key in _ENV_KEYS}
-        os.environ.update({
-            "CHANNELWRIGHT_HOME": str(self.home),
-            "CHANNELWRIGHT_YOUTUBE_API": self.base + "/youtube/v3",
-            "CHANNELWRIGHT_UPLOAD_API": self.base + "/upload/youtube/v3",
-            "CHANNELWRIGHT_ANALYTICS_API": self.base + "/analytics/v2",
-            "CHANNELWRIGHT_TOKEN_URL": self.base + "/token",
-            "CHANNELWRIGHT_DEVICE_URL": self.base + "/device/code",
-            "CHANNELWRIGHT_AUTH_URL": self.base + "/auth",
-            "CHANNELWRIGHT_REVOKE_URL": self.base + "/revoke",
-            "OPENAI_BASE_URL": self.base + "/openai/v1",
-            "NO_PROXY": "127.0.0.1,localhost",
-            "no_proxy": "127.0.0.1,localhost",
-        })
+        os.environ.update(
+            {
+                "CHANNELWRIGHT_HOME": str(self.home),
+                "CHANNELWRIGHT_YOUTUBE_API": self.base + "/youtube/v3",
+                "CHANNELWRIGHT_UPLOAD_API": self.base + "/upload/youtube/v3",
+                "CHANNELWRIGHT_ANALYTICS_API": self.base + "/analytics/v2",
+                "CHANNELWRIGHT_TOKEN_URL": self.base + "/token",
+                "CHANNELWRIGHT_DEVICE_URL": self.base + "/device/code",
+                "CHANNELWRIGHT_AUTH_URL": self.base + "/auth",
+                "CHANNELWRIGHT_REVOKE_URL": self.base + "/revoke",
+                "OPENAI_BASE_URL": self.base + "/openai/v1",
+                "NO_PROXY": "127.0.0.1,localhost",
+                "no_proxy": "127.0.0.1,localhost",
+            }
+        )
         for key in ("OPENAI_API_KEY", "CHANNELWRIGHT_CLIENT_FILE", "CHANNELWRIGHT_IMAGE_MODEL"):
             os.environ.pop(key, None)
 
@@ -332,9 +464,14 @@ class CliTestCase(unittest.TestCase):
 
     def sign_in(self, scopes=None, expires_in: int = 3600, refresh_token: str = "rt-1"):
         self.write_client()
-        token = {"access_token": "at-1", "refresh_token": refresh_token,
-                 "expires_at": int(time.time()) + expires_in,
-                 "scopes": scopes or FULL_SCOPES, "client_kind": "desktop", "client_id": "cid"}
+        token = {
+            "access_token": "at-1",
+            "refresh_token": refresh_token,
+            "expires_at": int(time.time()) + expires_in,
+            "scopes": scopes or FULL_SCOPES,
+            "client_kind": "desktop",
+            "client_id": "cid",
+        }
         (self.home / "token.json").write_text(json.dumps(token))
 
     def write_json(self, name: str, data: dict) -> Path:
@@ -343,9 +480,15 @@ class CliTestCase(unittest.TestCase):
         return path
 
     def meta(self, **overrides) -> Path:
-        data = {"title": "How retrieval really works", "description": "Line one.\n\n00:00 Intro",
-                "tags": ["rag", "retrieval"], "categoryId": "28", "privacyStatus": "private",
-                "madeForKids": False, "containsSyntheticMedia": True}
+        data = {
+            "title": "How retrieval really works",
+            "description": "Line one.\n\n00:00 Intro",
+            "tags": ["rag", "retrieval"],
+            "categoryId": "28",
+            "privacyStatus": "private",
+            "madeForKids": False,
+            "containsSyntheticMedia": True,
+        }
         data.update(overrides)
         data = {key: value for key, value in data.items() if value is not None}
         return self.write_json("meta.json", data)

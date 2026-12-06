@@ -16,6 +16,7 @@ never printed.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -25,7 +26,6 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from . import config, transport
@@ -64,12 +64,13 @@ _AUTH_URL_FILE = "auth_url.txt"
 # OAuth client files
 # --------------------------------------------------------------------------
 
+
 def client_path(kind: str) -> Path:
     name = "client_secret_device.json" if kind == "device" else "client_secret.json"
     return config.home() / name
 
 
-def _parse_client(text: str) -> Tuple[str, str]:
+def _parse_client(text: str) -> tuple[str, str]:
     try:
         data = json.loads(text)
     except ValueError as exc:
@@ -100,7 +101,7 @@ def import_client(source: str, kind: str) -> Path:
     return destination
 
 
-def load_client(kind: str) -> Tuple[str, str]:
+def load_client(kind: str) -> tuple[str, str]:
     candidates = []
     env = os.environ.get("CHANNELWRIGHT_CLIENT_FILE")
     if env and kind != "device":
@@ -121,7 +122,8 @@ def load_client(kind: str) -> Tuple[str, str]:
 # Token storage
 # --------------------------------------------------------------------------
 
-def load_token() -> Optional[dict]:
+
+def load_token() -> dict | None:
     path = config.home() / _TOKEN_FILE
     if not path.is_file():
         return None
@@ -132,8 +134,9 @@ def load_token() -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
-def _store(response: dict, scopes: list, kind: str, client_id: str,
-           previous: Optional[dict] = None) -> dict:
+def _store(
+    response: dict, scopes: list, kind: str, client_id: str, previous: dict | None = None
+) -> dict:
     previous = previous or {}
     now = int(time.time())
     granted = str(response.get("scope") or "").split() or list(scopes)
@@ -199,19 +202,22 @@ _DONE_PAGE = (
 )
 
 
-def login_loopback(scope_set: str, open_browser: bool = True, port: int = 0,
-                   timeout: int = 300) -> dict:
+def login_loopback(
+    scope_set: str, open_browser: bool = True, port: int = 0, timeout: int = 300
+) -> dict:
     scopes = SCOPE_SETS[scope_set]
     client_id, client_secret = load_client("desktop")
     verifier = secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(verifier.encode("ascii")).digest()
-    ).rstrip(b"=").decode("ascii")
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
+        .rstrip(b"=")
+        .decode("ascii")
+    )
     state = secrets.token_urlsafe(24)
     answer: dict = {}
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 (name required by BaseHTTPRequestHandler)
+        def do_GET(self):
             query = parse_qs(urlparse(self.path).query)
             if "code" not in query and "error" not in query:
                 self.send_response(404)
@@ -222,7 +228,8 @@ def login_loopback(scope_set: str, open_browser: bool = True, port: int = 0,
             page = _DONE_PAGE.format(
                 title="Signed in" if ok else "Sign-in did not complete",
                 detail="You can close this tab and return to Claude."
-                if ok else "Return to Claude for details.",
+                if ok
+                else "Return to Claude for details.",
             ).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -236,27 +243,31 @@ def login_loopback(scope_set: str, open_browser: bool = True, port: int = 0,
     server = HTTPServer(("127.0.0.1", port), Handler)
     server.timeout = 0.5
     redirect_uri = f"http://127.0.0.1:{server.server_port}"
-    url = config.endpoint("CHANNELWRIGHT_AUTH_URL") + "?" + urlencode({
-        "client_id": client_id,
-        "redirect_uri": redirect_uri,
-        "response_type": "code",
-        "scope": " ".join(scopes),
-        "access_type": "offline",
-        "prompt": "consent",
-        "state": state,
-        "code_challenge": challenge,
-        "code_challenge_method": "S256",
-    })
+    url = (
+        config.endpoint("CHANNELWRIGHT_AUTH_URL")
+        + "?"
+        + urlencode(
+            {
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "response_type": "code",
+                "scope": " ".join(scopes),
+                "access_type": "offline",
+                "prompt": "consent",
+                "state": state,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+            }
+        )
+    )
     url_file = config.home() / _AUTH_URL_FILE
     config.write_private(url_file, url + "\n")
     print("Open this address in a browser on this machine to sign in:", file=sys.stderr)
     print(url, file=sys.stderr)
     sys.stderr.flush()
     if open_browser:
-        try:
+        with contextlib.suppress(Exception):  # A missing browser must not abort the flow.
             webbrowser.open(url)
-        except Exception:  # A missing browser must not abort the flow.
-            pass
 
     deadline = time.time() + timeout
     try:
@@ -264,10 +275,8 @@ def login_loopback(scope_set: str, open_browser: bool = True, port: int = 0,
             server.handle_request()
     finally:
         server.server_close()
-        try:
+        with contextlib.suppress(OSError):
             url_file.unlink()
-        except OSError:
-            pass
 
     if not answer:
         raise AuthError(
@@ -298,6 +307,7 @@ def login_loopback(scope_set: str, open_browser: bool = True, port: int = 0,
 # Device flow
 # --------------------------------------------------------------------------
 
+
 def device_start(scope_set: str) -> dict:
     if scope_set not in DEVICE_SCOPE_SETS:
         raise AuthError(
@@ -323,7 +333,7 @@ def device_start(scope_set: str) -> dict:
         "user_code": response["user_code"],
         "expires_in_seconds": int(response.get("expires_in", 1800)),
         "next": "Ask the user to open the address and type the code, then run "
-                "`auth login --device --finish`.",
+        "`auth login --device --finish`.",
     }
 
 
@@ -339,14 +349,18 @@ def device_finish(wait: int = 180) -> dict:
         status, _headers, body = transport.raw(
             "POST",
             config.endpoint("CHANNELWRIGHT_TOKEN_URL"),
-            headers={"Content-Type": "application/x-www-form-urlencoded",
-                     "Accept": "application/json"},
-            data=urlencode({
-                "client_id": client_id,
-                "client_secret": client_secret,
-                "device_code": pending["device_code"],
-                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
-            }).encode("utf-8"),
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
+            },
+            data=urlencode(
+                {
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "device_code": pending["device_code"],
+                    "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                }
+            ).encode("utf-8"),
         )
         if 200 <= status < 300:
             path.unlink()
@@ -358,7 +372,9 @@ def device_finish(wait: int = 180) -> dict:
             interval += 5
         elif error.reason in ("access_denied", "expired_token"):
             path.unlink()
-            raise AuthError(f"Device sign-in ended: {error.reason}. Run `auth login --device` again.")
+            raise AuthError(
+                f"Device sign-in ended: {error.reason}. Run `auth login --device` again."
+            )
         else:
             raise error
         if time.time() + interval > deadline:
@@ -373,6 +389,7 @@ def device_finish(wait: int = 180) -> dict:
 # Status and sign-out
 # --------------------------------------------------------------------------
 
+
 def status() -> dict:
     token = load_token()
     info = {
@@ -383,12 +400,16 @@ def status() -> dict:
         "device_client_file": client_path("device").is_file(),
     }
     if token:
-        info.update({
-            "flow": token.get("client_kind", "desktop"),
-            "scopes": [scope.replace(_SCOPE_BASE, "") for scope in token.get("scopes", [])],
-            "can_renew": bool(token.get("refresh_token")),
-            "access_token_expires_in_seconds": max(0, int(token.get("expires_at", 0) - time.time())),
-        })
+        info.update(
+            {
+                "flow": token.get("client_kind", "desktop"),
+                "scopes": [scope.replace(_SCOPE_BASE, "") for scope in token.get("scopes", [])],
+                "can_renew": bool(token.get("refresh_token")),
+                "access_token_expires_in_seconds": max(
+                    0, int(token.get("expires_at", 0) - time.time())
+                ),
+            }
+        )
     return info
 
 

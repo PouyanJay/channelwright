@@ -22,7 +22,9 @@ class ChannelAndVideos(CliTestCase):
         code, output, _err = self.run_cli("channel", "--handle", "example")
         self.assertEqual(code, 0)
         self.assertEqual(output["title"], "Reference Channel")
-        self.assertEqual(self.state.calls("GET", "/youtube/v3/channels")[0][2]["forHandle"], "@example")
+        self.assertEqual(
+            self.state.calls("GET", "/youtube/v3/channels")[0][2]["forHandle"], "@example"
+        )
 
     def test_unknown_channel(self):
         code, _output, err = self.run_cli("channel", "--handle", "@nobody")
@@ -39,7 +41,7 @@ class ChannelAndVideos(CliTestCase):
         self.assertEqual(len(self.state.calls("GET", "/youtube/v3/videos")), 2)  # batches of 50
 
     def test_transient_errors_are_retried(self):
-        code, output, _err = self.run_cli("channel", "--id", "flaky")
+        code, _output, _err = self.run_cli("channel", "--id", "flaky")
         self.assertEqual(code, 0)
         self.assertEqual(len(self.state.calls("GET", "/youtube/v3/channels")), 3)
 
@@ -69,7 +71,9 @@ class Playlists(CliTestCase):
         code, output, _err = self.run_cli("playlists", "list")
         self.assertEqual(output[0]["id"], "PL1")
         code, output, _err = self.run_cli("playlists", "create", "--title", "New series")
-        self.assertEqual(output, {"id": "PL-new", "title": "New series", "privacyStatus": "private"})
+        self.assertEqual(
+            output, {"id": "PL-new", "title": "New series", "privacyStatus": "private"}
+        )
         code, output, _err = self.run_cli("playlists", "add", "PL1", "v1")
         self.assertEqual(code, 0)
         self.assertEqual(output["playlistItemId"], "pli-1")
@@ -95,12 +99,16 @@ class Comments(CliTestCase):
         self.assertEqual(self.state.calls("POST", "/youtube/v3/comments"), [])
 
     def test_confirmed_reply_is_posted(self):
-        code, output, _err = self.run_cli("comments", "reply", "comment-1", "--text", "Thanks!", "--confirm")
+        code, output, _err = self.run_cli(
+            "comments", "reply", "comment-1", "--text", "Thanks!", "--confirm"
+        )
         self.assertEqual(code, 0)
         self.assertTrue(output["posted"])
 
     def test_empty_reply_is_refused(self):
-        code, _output, err = self.run_cli("comments", "reply", "comment-1", "--text", "  ", "--confirm")
+        code, _output, err = self.run_cli(
+            "comments", "reply", "comment-1", "--text", "  ", "--confirm"
+        )
         self.assertEqual(code, 2)
         self.assertIn("empty", err)
 
@@ -119,9 +127,13 @@ class Analytics(CliTestCase):
         self.assertEqual(query["ids"], "channel==MINE")
 
     def test_top_videos_preset(self):
-        code, output, _err = self.run_cli("analytics", "videos", "--start", "2026-01-01", "--end", "2026-01-28")
+        code, output, _err = self.run_cli(
+            "analytics", "videos", "--start", "2026-01-01", "--end", "2026-01-28"
+        )
         self.assertEqual(code, 0)
-        self.assertEqual(output["rows"], [{"video": "v1", "views": 900}, {"video": "v2", "views": 300}])
+        self.assertEqual(
+            output["rows"], [{"video": "v1", "views": 900}, {"video": "v2", "views": 300}]
+        )
         query = self.state.calls("GET", "/analytics/v2/reports")[0][2]
         self.assertEqual(query["sort"], "-views")
         self.assertEqual(query["startDate"], "2026-01-01")
@@ -132,7 +144,9 @@ class Analytics(CliTestCase):
         self.assertIn("--video", err)
 
     def test_custom_report(self):
-        code, _output, _err = self.run_cli("analytics", "--metrics", "views,likes", "--dimensions", "country")
+        code, _output, _err = self.run_cli(
+            "analytics", "--metrics", "views,likes", "--dimensions", "country"
+        )
         self.assertEqual(code, 0)
         query = self.state.calls("GET", "/analytics/v2/reports")[0][2]
         self.assertEqual(query["metrics"], "views,likes")

@@ -17,7 +17,9 @@ class Generate(CliTestCase):
         prompt = self.tmp / "prompt.txt"
         prompt.write_text("A glowing magenta dot among grey documents, no text")
         out = self.tmp / "art"
-        code, output, err = self.run_cli("image", "generate", "--prompt-file", prompt, "--out", out, "--count", "2")
+        code, output, err = self.run_cli(
+            "image", "generate", "--prompt-file", prompt, "--out", out, "--count", "2"
+        )
         self.assertEqual(code, 0, err)
         self.assertEqual(len(output["files"]), 2)
         self.assertTrue((out / "art-01.png").is_file() and (out / "art-02.png").is_file())
@@ -41,7 +43,9 @@ class Generate(CliTestCase):
     def test_missing_key_is_a_clear_message_not_a_crash(self):
         prompt = self.tmp / "prompt.txt"
         prompt.write_text("anything")
-        code, _output, err = self.run_cli("image", "generate", "--prompt-file", prompt, "--out", self.tmp / "art")
+        code, _output, err = self.run_cli(
+            "image", "generate", "--prompt-file", prompt, "--out", self.tmp / "art"
+        )
         self.assertEqual(code, 5)
         self.assertIn("OPENAI_API_KEY", err)
         self.assertIn("never paste it into a chat", err)
@@ -72,6 +76,7 @@ class FitAndPreview(CliTestCase):
         source = self.tmp / "tall.png"
         Image.new("RGB", (1000, 2000), (10, 10, 10)).save(source)
         code, output, _err = self.run_cli("image", "fit", source, self.tmp / "thumb.png")
+        self.assertEqual(code, 0)
         with Image.open(output["file"]) as fitted:
             self.assertEqual(fitted.size, (1280, 720))
 
@@ -87,15 +92,18 @@ class FitAndPreview(CliTestCase):
             self.assertEqual(sheet.getpixel((sheet.width - 3, 2)), (255, 255, 255))
 
 
-@unittest.skipIf(not any(shutil.which(name) for name in ("rsvg-convert", "inkscape", "magick")),
-                 "no SVG renderer installed")
+@unittest.skipIf(
+    not any(shutil.which(name) for name in ("rsvg-convert", "inkscape", "magick")),
+    "no SVG renderer installed",
+)
 class RenderSvg(CliTestCase):
     def test_svg_becomes_a_1280_by_720_png(self):
         source = self.tmp / "thumb.svg"
         source.write_text(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
             '<rect width="1280" height="720" fill="#0b0b12"/>'
-            '<circle cx="640" cy="360" r="120" fill="#ff2bd6"/></svg>')
+            '<circle cx="640" cy="360" r="120" fill="#ff2bd6"/></svg>'
+        )
         code, output, err = self.run_cli("image", "render-svg", source, self.tmp / "thumb.png")
         self.assertEqual(code, 0, err)
         self.assertEqual((output["width"], output["height"]), (1280, 720))

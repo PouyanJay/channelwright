@@ -17,7 +17,9 @@ class LoopbackLogin(CliTestCase):
         result = {}
 
         def target():
-            result["value"] = self.run_cli("auth", "login", "--no-browser", "--timeout", "15", *extra)
+            result["value"] = self.run_cli(
+                "auth", "login", "--no-browser", "--timeout", "15", *extra
+            )
 
         thread = threading.Thread(target=target)
         thread.start()
@@ -41,7 +43,9 @@ class LoopbackLogin(CliTestCase):
         self.assertEqual(query["code_challenge_method"], ["S256"])
         self.assertEqual(query["access_type"], ["offline"])
         self.assertIn("youtube.force-ssl", query["scope"][0])
-        page = self._browser_returns(query["redirect_uri"][0], code="good-code", state=query["state"][0])
+        page = self._browser_returns(
+            query["redirect_uri"][0], code="good-code", state=query["state"][0]
+        )
         thread.join(timeout=15)
         self.assertIn("Signed in", page)
 
@@ -71,7 +75,9 @@ class LoopbackLogin(CliTestCase):
     def test_denied_consent_is_reported(self):
         self.write_client()
         thread, result, query = self._login_in_background()
-        self._browser_returns(query["redirect_uri"][0], error="access_denied", state=query["state"][0])
+        self._browser_returns(
+            query["redirect_uri"][0], error="access_denied", state=query["state"][0]
+        )
         thread.join(timeout=15)
         code, _output, err = result["value"]
         self.assertEqual(code, 3)
@@ -83,9 +89,17 @@ class LoopbackLogin(CliTestCase):
         self.assertIn("Desktop app", err)
 
     def test_client_file_is_imported_with_only_id_and_secret(self):
-        downloaded = self.write_json("downloaded.json", {"installed": {
-            "client_id": "cid", "client_secret": "csecret",
-            "token_uri": "https://evil.example/token", "auth_uri": "https://evil.example/auth"}})
+        downloaded = self.write_json(
+            "downloaded.json",
+            {
+                "installed": {
+                    "client_id": "cid",
+                    "client_secret": "csecret",
+                    "token_uri": "https://evil.example/token",
+                    "auth_uri": "https://evil.example/auth",
+                }
+            },
+        )
         code, _output, _err = self.run_cli("auth", "login", "--device", "--client-file", downloaded)
         self.assertEqual(code, 0)
         saved = json.loads((self.home / "client_secret_device.json").read_text())
@@ -160,7 +174,9 @@ class TokenLifecycle(CliTestCase):
 class EndpointSafety(CliTestCase):
     def test_google_endpoints_cannot_be_redirected_off_this_machine(self):
         os.environ["CHANNELWRIGHT_TOKEN_URL"] = "https://evil.example/token"
-        self.assertEqual(config.endpoint("CHANNELWRIGHT_TOKEN_URL"), "https://oauth2.googleapis.com/token")
+        self.assertEqual(
+            config.endpoint("CHANNELWRIGHT_TOKEN_URL"), "https://oauth2.googleapis.com/token"
+        )
 
     def test_openai_base_must_be_https_or_loopback(self):
         os.environ["OPENAI_BASE_URL"] = "http://evil.example/v1"

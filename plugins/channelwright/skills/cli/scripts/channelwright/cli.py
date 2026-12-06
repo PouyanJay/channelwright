@@ -17,23 +17,42 @@ import platform
 import shutil
 import sys
 from pathlib import Path
-from typing import Optional
 
 from . import __version__, analytics, config, images, oauth, transport, youtube
 
-EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_AUTH, EXIT_API, EXIT_MISSING, EXIT_NETWORK, EXIT_PARTIAL = range(8)
+EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_AUTH, EXIT_API, EXIT_MISSING, EXIT_NETWORK, EXIT_PARTIAL = (
+    range(8)
+)
+
+_QUOTA_HINT = (
+    "The Google Cloud project's daily YouTube API quota is used up. "
+    "It resets at midnight Pacific time."
+)
+_SCOPE_HINT = (
+    "This sign-in does not include that permission. "
+    "Run `auth login --scopes full` in the browser flow."
+)
+_API_HINT = "Enable 'YouTube Data API v3' and 'YouTube Analytics API' in your Google Cloud project."
 
 _HINTS = {
-    "quotaExceeded": "The Google Cloud project's daily YouTube API quota is used up. It resets at midnight Pacific time.",
-    "dailyLimitExceeded": "The Google Cloud project's daily YouTube API quota is used up. It resets at midnight Pacific time.",
-    "uploadLimitExceeded": "YouTube's upload limit for this channel was reached. Try again in about 24 hours.",
-    "insufficientPermissions": "This sign-in does not include that permission. Run `auth login --scopes full` in the browser flow.",
-    "ACCESS_TOKEN_SCOPE_INSUFFICIENT": "This sign-in does not include that permission. Run `auth login --scopes full` in the browser flow.",
-    "accessNotConfigured": "Enable 'YouTube Data API v3' and 'YouTube Analytics API' in your Google Cloud project.",
-    "SERVICE_DISABLED": "Enable 'YouTube Data API v3' and 'YouTube Analytics API' in your Google Cloud project.",
-    "youtubeSignupRequired": "This Google account has no YouTube channel yet. Create one at youtube.com, then sign in again.",
+    "quotaExceeded": _QUOTA_HINT,
+    "dailyLimitExceeded": _QUOTA_HINT,
+    "uploadLimitExceeded": (
+        "YouTube's upload limit for this channel was reached. Try again in about 24 hours."
+    ),
+    "insufficientPermissions": _SCOPE_HINT,
+    "ACCESS_TOKEN_SCOPE_INSUFFICIENT": _SCOPE_HINT,
+    "accessNotConfigured": _API_HINT,
+    "SERVICE_DISABLED": _API_HINT,
+    "youtubeSignupRequired": (
+        "This Google account has no YouTube channel yet. "
+        "Create one at youtube.com, then sign in again."
+    ),
     "commentsDisabled": "Comments are turned off for that video.",
-    "invalid_client": "Google does not recognise the OAuth client file. Download it again from Google Cloud Console.",
+    "invalid_client": (
+        "Google does not recognise the OAuth client file. "
+        "Download it again from Google Cloud Console."
+    ),
 }
 
 
@@ -74,32 +93,42 @@ def _require_public_approval(meta: dict, allowed: bool) -> None:
 # Commands
 # --------------------------------------------------------------------------
 
+
 def cmd_doctor(args) -> int:
     auth = oauth.status()
     scopes = set(auth.get("scopes", []))
-    renderer = next((name for name in ("rsvg-convert", "inkscape", "magick") if shutil.which(name)), None)
+    renderer = next(
+        (name for name in ("rsvg-convert", "inkscape", "magick") if shutil.which(name)), None
+    )
     pillow = images._pillow() is not None
     ffmpeg = bool(shutil.which("ffmpeg"))
     openai_key = bool(os.environ.get("OPENAI_API_KEY"))
     manage = bool(scopes & {"youtube.force-ssl", "youtube"})
-    _emit({
-        "version": __version__,
-        "python": platform.python_version(),
-        "platform": platform.system(),
-        "auth": auth,
-        "settings": config.load_settings(),
-        "tools": {"pillow": pillow, "ffmpeg": ffmpeg, "ffprobe": bool(shutil.which("ffprobe")),
-                  "svg_renderer": renderer, "openai_key_set": openai_key},
-        "ready": {
-            "publish": auth["signed_in"] and manage,
-            "comments_and_captions": "youtube.force-ssl" in scopes,
-            "analytics": "yt-analytics.readonly" in scopes,
-            "read_public_channels": auth["signed_in"],
-            "ai_thumbnails": openai_key,
-            "designed_thumbnails": bool(renderer),
-            "fit_thumbnails": pillow or ffmpeg,
-        },
-    })
+    _emit(
+        {
+            "version": __version__,
+            "python": platform.python_version(),
+            "platform": platform.system(),
+            "auth": auth,
+            "settings": config.load_settings(),
+            "tools": {
+                "pillow": pillow,
+                "ffmpeg": ffmpeg,
+                "ffprobe": bool(shutil.which("ffprobe")),
+                "svg_renderer": renderer,
+                "openai_key_set": openai_key,
+            },
+            "ready": {
+                "publish": auth["signed_in"] and manage,
+                "comments_and_captions": "youtube.force-ssl" in scopes,
+                "analytics": "yt-analytics.readonly" in scopes,
+                "read_public_channels": auth["signed_in"],
+                "ai_thumbnails": openai_key,
+                "designed_thumbnails": bool(renderer),
+                "fit_thumbnails": pillow or ffmpeg,
+            },
+        }
+    )
     return EXIT_OK
 
 
@@ -133,12 +162,15 @@ def cmd_auth(args) -> int:
             _emit(oauth.device_start(scope_set))
             return EXIT_OK
     else:
-        oauth.login_loopback(args.scopes, open_browser=not args.no_browser, port=args.port,
-                             timeout=args.timeout)
+        oauth.login_loopback(
+            args.scopes, open_browser=not args.no_browser, port=args.port, timeout=args.timeout
+        )
     result = oauth.status()
     try:
         channel = youtube.get_channel()
-        result["channel"] = {key: channel[key] for key in ("id", "title", "handle", "subscribers", "videoCount")}
+        result["channel"] = {
+            key: channel[key] for key in ("id", "title", "handle", "subscribers", "videoCount")
+        }
     except (transport.ApiError, transport.TransportError) as exc:
         result["channel_error"] = str(exc)
     _emit(result)
@@ -158,8 +190,14 @@ def cmd_videos(args) -> int:
     if not channel.get("uploadsPlaylist"):
         raise transport.ApiError(404, "That channel has no uploads playlist.", "playlistNotFound")
     videos = youtube.list_videos(channel["uploadsPlaylist"], limit=args.max)
-    _emit({"channel": {key: channel[key] for key in ("id", "title", "handle", "subscribers", "videoCount")},
-           "videos": videos})
+    _emit(
+        {
+            "channel": {
+                key: channel[key] for key in ("id", "title", "handle", "subscribers", "videoCount")
+            },
+            "videos": videos,
+        }
+    )
     return EXIT_OK
 
 
@@ -179,15 +217,23 @@ def cmd_upload(args) -> int:
         "bytes": video.stat().st_size,
         "resource": youtube.build_resource(meta),
         "notifySubscribers": meta.get("notifySubscribers", True),
-        "then": [step for step, wanted in (("thumbnail", thumbnail), ("captions", captions),
-                                           ("playlist", args.playlist)) if wanted],
+        "then": [
+            step
+            for step, wanted in (
+                ("thumbnail", thumbnail),
+                ("captions", captions),
+                ("playlist", args.playlist),
+            )
+            if wanted
+        ],
     }
     if args.dry_run:
         _emit({"dry_run": True, "plan": plan})
         return EXIT_OK
 
-    created = youtube.upload_video(video, meta, chunk_size=args.chunk_mb * 1024 * 1024,
-                                   progress=youtube.print_progress)
+    created = youtube.upload_video(
+        video, meta, chunk_size=args.chunk_mb * 1024 * 1024, progress=youtube.print_progress
+    )
     video_id = created.get("id")
     result = {
         "videoId": video_id,
@@ -199,7 +245,11 @@ def cmd_upload(args) -> int:
     }
     followups = (
         ("thumbnail", thumbnail, lambda: youtube.set_thumbnail(video_id, thumbnail)),
-        ("captions", captions, lambda: youtube.upload_captions(video_id, captions, args.captions_language)),
+        (
+            "captions",
+            captions,
+            lambda: youtube.upload_captions(video_id, captions, args.captions_language),
+        ),
         ("playlist", args.playlist, lambda: youtube.add_to_playlist(args.playlist, video_id)),
     )
     failed = False
@@ -239,8 +289,15 @@ def cmd_thumbnail(args) -> int:
 
 
 def cmd_captions(args) -> int:
-    _emit(youtube.upload_captions(args.video_id, _existing(args.file, "Captions file"),
-                                  args.language, name=args.name, draft=args.draft))
+    _emit(
+        youtube.upload_captions(
+            args.video_id,
+            _existing(args.file, "Captions file"),
+            args.language,
+            name=args.name,
+            draft=args.draft,
+        )
+    )
     return EXIT_OK
 
 
@@ -257,8 +314,11 @@ def cmd_playlists(args) -> int:
 def cmd_comments(args) -> int:
     if args.action == "list":
         channel_id = None if args.video else youtube.get_channel()["id"]
-        _emit(youtube.list_comments(video_id=args.video, channel_id=channel_id,
-                                    limit=args.max, order=args.order))
+        _emit(
+            youtube.list_comments(
+                video_id=args.video, channel_id=channel_id, limit=args.max, order=args.order
+            )
+        )
         return EXIT_OK
     if args.text_file:
         text = _existing(args.text_file, "Reply text file").read_text(encoding="utf-8")
@@ -280,7 +340,11 @@ def cmd_analytics(args) -> int:
         start, end = analytics.window(args.days, args.end)
     if args.metrics:
         filters = args.filters or (f"video=={args.video}" if args.video else None)
-        _emit(analytics.report(start, end, args.metrics, args.dimensions, filters, args.sort, args.max))
+        _emit(
+            analytics.report(
+                start, end, args.metrics, args.dimensions, filters, args.sort, args.max
+            )
+        )
     else:
         _emit(analytics.preset(args.preset, start, end, video_id=args.video, max_results=args.max))
     return EXIT_OK
@@ -289,18 +353,38 @@ def cmd_analytics(args) -> int:
 def cmd_image(args) -> int:
     if args.action == "generate":
         prompt = _existing(args.prompt_file, "Prompt file").read_text(encoding="utf-8")
-        _emit(images.generate(prompt, Path(args.out).expanduser(), count=args.count, model=args.model,
-                              size=args.size, quality=args.quality, prefix=args.prefix))
+        _emit(
+            images.generate(
+                prompt,
+                Path(args.out).expanduser(),
+                count=args.count,
+                model=args.model,
+                size=args.size,
+                quality=args.quality,
+                prefix=args.prefix,
+            )
+        )
     elif args.action == "fit":
         _emit(images.fit(_existing(args.source, "Image"), Path(args.destination).expanduser()))
     elif args.action == "sheet":
-        _emit(images.contact_sheet([_existing(item, "Image") for item in args.sources],
-                                   Path(args.destination).expanduser()))
+        _emit(
+            images.contact_sheet(
+                [_existing(item, "Image") for item in args.sources],
+                Path(args.destination).expanduser(),
+            )
+        )
     elif args.action == "render-svg":
-        _emit(images.render_svg(_existing(args.source, "SVG file"), Path(args.destination).expanduser()))
+        _emit(
+            images.render_svg(
+                _existing(args.source, "SVG file"), Path(args.destination).expanduser()
+            )
+        )
     else:
-        _emit(images.frame(_existing(args.video, "Video file"), args.at,
-                           Path(args.destination).expanduser()))
+        _emit(
+            images.frame(
+                _existing(args.video, "Video file"), args.at, Path(args.destination).expanduser()
+            )
+        )
     return EXIT_OK
 
 
@@ -308,16 +392,19 @@ def cmd_image(args) -> int:
 # Parser
 # --------------------------------------------------------------------------
 
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cw.py",
         description="channelwright: sign in to YouTube, upload and manage videos, read analytics, "
-                    "and prepare thumbnails. Output is JSON.",
+        "and prepare thumbnails. Output is JSON.",
     )
     parser.add_argument("--version", action="version", version=f"channelwright {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    commands.add_parser("doctor", help="report what is set up and what is missing").set_defaults(run=cmd_doctor)
+    commands.add_parser("doctor", help="report what is set up and what is missing").set_defaults(
+        run=cmd_doctor
+    )
 
     settings = commands.add_parser("config", help="read or store non-secret settings")
     settings_actions = settings.add_subparsers(dest="action", required=True)
@@ -332,13 +419,23 @@ def build_parser() -> argparse.ArgumentParser:
     auth_actions = auth.add_subparsers(dest="action", required=True)
     login = auth_actions.add_parser("login", help="sign in (browser flow by default)")
     login.add_argument("--scopes", choices=sorted(oauth.SCOPE_SETS), default="full")
-    login.add_argument("--client-file", help="OAuth client JSON downloaded from Google Cloud Console")
-    login.add_argument("--no-browser", action="store_true", help="print the address instead of opening it")
+    login.add_argument(
+        "--client-file", help="OAuth client JSON downloaded from Google Cloud Console"
+    )
+    login.add_argument(
+        "--no-browser", action="store_true", help="print the address instead of opening it"
+    )
     login.add_argument("--port", type=int, default=0, help="loopback port (default: any free port)")
     login.add_argument("--timeout", type=int, default=300, help="seconds to wait for the browser")
-    login.add_argument("--device", action="store_true", help="device flow for machines without a browser")
-    login.add_argument("--finish", action="store_true", help="with --device: wait for the code to be approved")
-    login.add_argument("--wait", type=int, default=180, help="with --device --finish: seconds to wait")
+    login.add_argument(
+        "--device", action="store_true", help="device flow for machines without a browser"
+    )
+    login.add_argument(
+        "--finish", action="store_true", help="with --device: wait for the code to be approved"
+    )
+    login.add_argument(
+        "--wait", type=int, default=180, help="with --device --finish: seconds to wait"
+    )
     auth_actions.add_parser("status", help="show sign-in state without revealing tokens")
     logout = auth_actions.add_parser("logout", help="delete the saved sign-in")
     logout.add_argument("--revoke", action="store_true", help="also revoke it at Google")
@@ -351,7 +448,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     videos = commands.add_parser("videos", help="list or inspect videos")
     video_actions = videos.add_subparsers(dest="action", required=True)
-    listing = video_actions.add_parser("list", help="recent uploads of a channel (yours by default)")
+    listing = video_actions.add_parser(
+        "list", help="recent uploads of a channel (yours by default)"
+    )
     listing.add_argument("--handle")
     listing.add_argument("--id")
     listing.add_argument("--max", type=int, default=25)
@@ -366,9 +465,14 @@ def build_parser() -> argparse.ArgumentParser:
     upload.add_argument("--captions")
     upload.add_argument("--captions-language")
     upload.add_argument("--playlist", help="playlist id to add the video to")
-    upload.add_argument("--allow-public", action="store_true",
-                        help="required when the metadata makes the video public or schedules it")
-    upload.add_argument("--dry-run", action="store_true", help="validate and show the plan; send nothing")
+    upload.add_argument(
+        "--allow-public",
+        action="store_true",
+        help="required when the metadata makes the video public or schedules it",
+    )
+    upload.add_argument(
+        "--dry-run", action="store_true", help="validate and show the plan; send nothing"
+    )
     upload.add_argument("--chunk-mb", type=int, default=8)
     upload.set_defaults(run=cmd_upload)
 
@@ -415,8 +519,11 @@ def build_parser() -> argparse.ArgumentParser:
     comment_reply.add_argument("comment_id", help="commentId of the top-level comment")
     comment_reply.add_argument("--text-file")
     comment_reply.add_argument("--text")
-    comment_reply.add_argument("--confirm", action="store_true",
-                               help="required: the channel owner approved this exact text")
+    comment_reply.add_argument(
+        "--confirm",
+        action="store_true",
+        help="required: the channel owner approved this exact text",
+    )
     comments.set_defaults(run=cmd_comments)
 
     stats = commands.add_parser("analytics", help="channel analytics reports")
@@ -445,7 +552,9 @@ def build_parser() -> argparse.ArgumentParser:
     fit = image_actions.add_parser("fit", help="crop and resize to 1280x720 under 2 MB")
     fit.add_argument("source")
     fit.add_argument("destination")
-    sheet = image_actions.add_parser("sheet", help="feed-size preview on dark and light backgrounds")
+    sheet = image_actions.add_parser(
+        "sheet", help="feed-size preview on dark and light backgrounds"
+    )
     sheet.add_argument("destination")
     sheet.add_argument("sources", nargs="+")
     render = image_actions.add_parser("render-svg", help="rasterise an SVG to 1280x720 PNG")
@@ -460,14 +569,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _fail(code: int, kind: str, message: str, hint: Optional[str] = None) -> int:
+def _fail(code: int, kind: str, message: str, hint: str | None = None) -> int:
     print(f"{kind}: {message}", file=sys.stderr)
     if hint:
         print(f"hint: {hint}", file=sys.stderr)
     return code
 
 
-def main(argv: Optional[list] = None) -> int:
+def main(argv: list | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.run(args)

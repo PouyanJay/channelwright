@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Optional
 
 from . import config, oauth, transport
 
@@ -11,7 +10,7 @@ from . import config, oauth, transport
 PRESETS = {
     "channel": {
         "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,"
-                   "subscribersGained,subscribersLost,likes,comments,shares",
+        "subscribersGained,subscribersLost,likes,comments,shares",
     },
     "daily": {
         "metrics": "views,estimatedMinutesWatched,subscribersGained,subscribersLost",
@@ -20,7 +19,7 @@ PRESETS = {
     },
     "videos": {
         "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,"
-                   "subscribersGained,likes,comments",
+        "subscribersGained,likes,comments",
         "dimensions": "video",
         "sort": "-views",
         "max_results": 25,
@@ -39,14 +38,20 @@ PRESETS = {
 }
 
 
-def window(days: int, end: Optional[str] = None) -> tuple:
+def window(days: int, end: str | None = None) -> tuple:
     last = date.fromisoformat(end) if end else date.today()
     return (last - timedelta(days=days)).isoformat(), last.isoformat()
 
 
-def report(start: str, end: str, metrics: str, dimensions: Optional[str] = None,
-           filters: Optional[str] = None, sort: Optional[str] = None,
-           max_results: Optional[int] = None) -> dict:
+def report(
+    start: str,
+    end: str,
+    metrics: str,
+    dimensions: str | None = None,
+    filters: str | None = None,
+    sort: str | None = None,
+    max_results: int | None = None,
+) -> dict:
     payload = transport.call_json(
         "GET",
         config.endpoint("CHANNELWRIGHT_ANALYTICS_API") + "/reports",
@@ -63,12 +68,13 @@ def report(start: str, end: str, metrics: str, dimensions: Optional[str] = None,
         token=oauth.access_token(),
     )
     columns = [header.get("name") for header in payload.get("columnHeaders", [])]
-    rows = [dict(zip(columns, row)) for row in payload.get("rows") or []]
+    rows = [dict(zip(columns, row, strict=False)) for row in payload.get("rows") or []]
     return {"startDate": start, "endDate": end, "columns": columns, "rows": rows}
 
 
-def preset(name: str, start: str, end: str, video_id: Optional[str] = None,
-           max_results: Optional[int] = None) -> dict:
+def preset(
+    name: str, start: str, end: str, video_id: str | None = None, max_results: int | None = None
+) -> dict:
     spec = PRESETS[name]
     filters = None
     if spec.get("needs_video"):
@@ -77,5 +83,12 @@ def preset(name: str, start: str, end: str, video_id: Optional[str] = None,
         filters = f"video=={video_id}"
     elif video_id:
         filters = f"video=={video_id}"
-    return report(start, end, spec["metrics"], spec.get("dimensions"), filters,
-                  spec.get("sort"), max_results or spec.get("max_results"))
+    return report(
+        start,
+        end,
+        spec["metrics"],
+        spec.get("dimensions"),
+        filters,
+        spec.get("sort"),
+        max_results or spec.get("max_results"),
+    )

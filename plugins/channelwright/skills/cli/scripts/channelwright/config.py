@@ -5,6 +5,7 @@ Nothing in this module reads, prints or returns a secret value.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -75,10 +76,8 @@ def home() -> Path:
 
 
 def _restrict(path: Path, mode: int) -> None:
-    try:
+    with contextlib.suppress(OSError):  # Not every filesystem supports POSIX modes.
         os.chmod(path, mode)
-    except OSError:
-        pass  # Not every filesystem supports POSIX modes.
 
 
 def ensure_home() -> Path:

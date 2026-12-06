@@ -12,10 +12,12 @@ Thanks for helping. Issues and pull requests are welcome.
 
 ## Working on it
 
-There is nothing to install.
+There is nothing to install for the tests. Linting uses [ruff](https://docs.astral.sh/ruff/), pinned in `pyproject.toml` and run through [uv](https://docs.astral.sh/uv/).
 
 ```
-python3 -m unittest discover -s tests -t tests
+make test       # python3 -m unittest discover -s tests -t tests
+make lint       # ruff lint and format check, as CI runs it
+make format     # apply ruff's fixes and formatting
 ```
 
 The suite needs no network and no credentials. It starts a local stand-in for the Google and OpenAI endpoints. Image tests run when Pillow is installed and skip otherwise.
@@ -23,8 +25,7 @@ The suite needs no network and no credentials. It starts a local stand-in for th
 If you have Claude Code:
 
 ```
-claude plugin validate plugins/channelwright
-claude plugin validate .
+make validate                                  # validate the plugin and marketplace manifests
 claude --plugin-dir plugins/channelwright      # try the plugin in a session
 ```
 

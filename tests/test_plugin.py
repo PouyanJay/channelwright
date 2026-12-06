@@ -32,7 +32,7 @@ def frontmatter(path):
         if line and not line.startswith((" ", "\t", "<")) and ":" in line:
             key, _, value = line.partition(":")
             fields[key.strip()] = value.strip()
-    return fields, text[match.end():]
+    return fields, text[match.end() :]
 
 
 def skill_dirs():
@@ -69,7 +69,9 @@ class Manifests(unittest.TestCase):
         self.assertEqual(entry["name"], manifest["name"])
 
     def test_only_the_manifest_lives_in_the_manifest_folder(self):
-        self.assertEqual([path.name for path in (PLUGIN / ".claude-plugin").iterdir()], ["plugin.json"])
+        self.assertEqual(
+            [path.name for path in (PLUGIN / ".claude-plugin").iterdir()], ["plugin.json"]
+        )
 
     def test_no_top_level_bin_folder(self):
         # A top-level bin/ stops the Claude app from installing a plugin at all.
@@ -83,9 +85,19 @@ class Manifests(unittest.TestCase):
 
 class Skills(unittest.TestCase):
     def test_expected_skills_exist(self):
-        self.assertEqual([path.name for path in skill_dirs()],
-                         ["channel-audit", "cli", "new-video", "packaging", "promote",
-                          "publish", "setup", "thumbnail"])
+        self.assertEqual(
+            [path.name for path in skill_dirs()],
+            [
+                "channel-audit",
+                "cli",
+                "new-video",
+                "packaging",
+                "promote",
+                "publish",
+                "setup",
+                "thumbnail",
+            ],
+        )
 
     def test_frontmatter(self):
         for directory in skill_dirs():
@@ -109,7 +121,11 @@ class Skills(unittest.TestCase):
     def test_every_reference_file_is_mentioned_by_its_skill(self):
         for directory in skill_dirs():
             text = (directory / "SKILL.md").read_text(encoding="utf-8")
-            for reference in (directory / "references").glob("*.md") if (directory / "references").is_dir() else []:
+            for reference in (
+                (directory / "references").glob("*.md")
+                if (directory / "references").is_dir()
+                else []
+            ):
                 with self.subTest(skill=directory.name, reference=reference.name):
                     self.assertIn(f"references/{reference.name}", text)
 
@@ -127,18 +143,27 @@ class Skills(unittest.TestCase):
 class DocsMatchCode(unittest.TestCase):
     def setUp(self):
         parser = cli.build_parser()
-        top = next(action for action in parser._actions if hasattr(action, "choices") and action.choices
-                   and action.dest == "command")
+        top = next(
+            action
+            for action in parser._actions
+            if hasattr(action, "choices") and action.choices and action.dest == "command"
+        )
         self.commands = {}
         for name, subparser in top.choices.items():
-            nested = next((action for action in subparser._actions
-                           if action.dest == "action" and action.choices), None)
+            nested = next(
+                (
+                    action
+                    for action in subparser._actions
+                    if action.dest == "action" and action.choices
+                ),
+                None,
+            )
             self.commands[name] = set(nested.choices) if nested else None
 
     def test_every_cw_command_in_the_docs_exists(self):
         pattern = re.compile(r"(?:^|`)[ \t]*cw ([a-z][a-z-]*)(?:[ \t]+([a-z][a-z-]*))?", re.M)
         seen = set()
-        for path in list(PLUGIN.rglob("*.md")) + [REPO / "README.md", REPO / "SECURITY.md"]:
+        for path in [*PLUGIN.rglob("*.md"), REPO / "README.md", REPO / "SECURITY.md"]:
             for command, second in pattern.findall(path.read_text(encoding="utf-8")):
                 seen.add(command)
                 with self.subTest(file=str(path.relative_to(REPO)), command=command, second=second):

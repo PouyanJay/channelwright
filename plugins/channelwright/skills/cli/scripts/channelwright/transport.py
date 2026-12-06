@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import socket
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 from . import __version__
@@ -38,7 +37,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     token must never be replayed against a host the caller did not choose.
     """
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
@@ -50,8 +49,13 @@ def _without_query(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}{parts.path}"
 
 
-def raw(method: str, url: str, headers: Optional[dict] = None, data: Optional[bytes] = None,
-        timeout: float = 120):
+def raw(
+    method: str,
+    url: str,
+    headers: dict | None = None,
+    data: bytes | None = None,
+    timeout: float = 120,
+):
     """Send one request. Returns (status, headers, body) for every HTTP status."""
     merged = {"User-Agent": USER_AGENT}
     merged.update(headers or {})
@@ -65,12 +69,12 @@ def raw(method: str, url: str, headers: Optional[dict] = None, data: Optional[by
         finally:
             exc.close()
         return exc.code, exc.headers, body
-    except (urllib.error.URLError, socket.timeout, ConnectionError, TimeoutError) as exc:
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
         reason = getattr(exc, "reason", exc)
         raise TransportError(f"Network error calling {_without_query(url)}: {reason}") from exc
 
 
-def parse_error(status: int, body: Optional[bytes]) -> ApiError:
+def parse_error(status: int, body: bytes | None) -> ApiError:
     """Turn a Google or OpenAI error body into an ApiError."""
     text = body.decode("utf-8", "replace") if body else ""
     try:
@@ -96,16 +100,25 @@ def sleep(seconds: float) -> None:
 
 
 def backoff(attempt: int) -> None:
-    sleep(BACKOFF_BASE * (2 ** attempt))
+    sleep(BACKOFF_BASE * (2**attempt))
 
 
 def _clean(params: dict) -> dict:
     return {key: value for key, value in params.items() if value is not None and value != ""}
 
 
-def call_json(method: str, url: str, *, params: Optional[dict] = None, body: Any = None,
-              form: Optional[dict] = None, token: Optional[str] = None,
-              headers: Optional[dict] = None, retries: int = 4, timeout: float = 120) -> Any:
+def call_json(
+    method: str,
+    url: str,
+    *,
+    params: dict | None = None,
+    body: Any = None,
+    form: dict | None = None,
+    token: str | None = None,
+    headers: dict | None = None,
+    retries: int = 4,
+    timeout: float = 120,
+) -> Any:
     """Call a JSON API, retrying transient failures, and return the decoded body."""
     if params:
         query = urlencode(_clean(params), doseq=True)

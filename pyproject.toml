@@ -1,0 +1,37 @@
+# Tool settings only. channelwright is not installed as a package: the plugin runs
+# cw.py straight from its skill folder, with the Python standard library only.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["plugins/channelwright/skills/cli/scripts", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes
+  "I",    # import order
+  "UP",   # modern syntax for the supported Python versions
+  "B",    # likely bugs
+  "SIM",  # simplifications
+  "C4",   # comprehensions
+  "RUF",  # ruff's own checks
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["channelwright"]
+# tests/support.py puts the plugin's scripts folder on sys.path, so it must be
+# imported before channelwright. Its own section keeps that order enforced.
+section-order = ["future", "standard-library", "third-party", "test-support", "first-party", "local-folder"]
+
+[tool.ruff.lint.isort.sections]
+"test-support" = ["support"]
+
+[tool.ruff.lint.per-file-ignores]
+# The entry point must still run on old Pythons, to tell them they are too old.
+"plugins/channelwright/skills/cli/scripts/cw.py" = ["UP"]
+
+# Development tools, pinned. CI and `make lint` read the ruff version from here.
+[dependency-groups]
+dev = ["ruff==0.17.6"]

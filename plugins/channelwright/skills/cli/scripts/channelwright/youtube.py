@@ -7,9 +7,9 @@ import mimetypes
 import re
 import sys
 import uuid
-from datetime import datetime, timezone
+from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Iterable, Optional
 from urllib.parse import urlencode, urlparse
 
 from . import config, oauth, transport
@@ -25,15 +25,28 @@ MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
 CHUNK_MULTIPLE = 256 * 1024
 
 # Friendly metadata keys accepted in a meta JSON file.
-SNIPPET_KEYS = ("title", "description", "tags", "categoryId", "defaultLanguage",
-                "defaultAudioLanguage")
-STATUS_KEYS = ("privacyStatus", "publishAt", "madeForKids", "containsSyntheticMedia",
-               "embeddable", "license", "publicStatsViewable")
+SNIPPET_KEYS = (
+    "title",
+    "description",
+    "tags",
+    "categoryId",
+    "defaultLanguage",
+    "defaultAudioLanguage",
+)
+STATUS_KEYS = (
+    "privacyStatus",
+    "publishAt",
+    "madeForKids",
+    "containsSyntheticMedia",
+    "embeddable",
+    "license",
+    "publicStatsViewable",
+)
 QUERY_KEYS = ("notifySubscribers",)
 META_KEYS = SNIPPET_KEYS + STATUS_KEYS + QUERY_KEYS
 
 
-def _api(method: str, path: str, params: Optional[dict] = None, body=None):
+def _api(method: str, path: str, params: dict | None = None, body=None):
     return transport.call_json(
         method,
         config.endpoint("CHANNELWRIGHT_YOUTUBE_API") + path,
@@ -43,7 +56,7 @@ def _api(method: str, path: str, params: Optional[dict] = None, body=None):
     )
 
 
-def _int(value) -> Optional[int]:
+def _int(value) -> int | None:
     try:
         return int(value)
     except (TypeError, ValueError):
@@ -53,7 +66,7 @@ def _int(value) -> Optional[int]:
 _DURATION = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
 
 
-def duration_seconds(iso: Optional[str]) -> Optional[int]:
+def duration_seconds(iso: str | None) -> int | None:
     match = _DURATION.match(iso or "")
     if not match:
         return None
@@ -65,7 +78,8 @@ def duration_seconds(iso: Optional[str]) -> Optional[int]:
 # Channels and videos
 # --------------------------------------------------------------------------
 
-def get_channel(handle: Optional[str] = None, channel_id: Optional[str] = None) -> dict:
+
+def get_channel(handle: str | None = None, channel_id: str | None = None) -> dict:
     params = {"part": "snippet,statistics,contentDetails,brandingSettings,status"}
     if handle:
         params["forHandle"] = handle if handle.startswith("@") else "@" + handle
@@ -96,7 +110,9 @@ def summarize_channel(item: dict) -> dict:
         "subscribersHidden": stats.get("hiddenSubscriberCount"),
         "views": _int(stats.get("viewCount")),
         "videoCount": _int(stats.get("videoCount")),
-        "uploadsPlaylist": item.get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads"),
+        "uploadsPlaylist": item.get("contentDetails", {})
+        .get("relatedPlaylists", {})
+        .get("uploads"),
         "keywords": branding.get("channel", {}).get("keywords"),
         "trailerVideoId": branding.get("channel", {}).get("unsubscribedTrailer"),
         "hasBanner": bool(branding.get("image", {}).get("bannerExternalUrl")),
@@ -110,8 +126,14 @@ def summarize_video(item: dict, full: bool = False) -> dict:
     stats = item.get("statistics", {})
     status = item.get("status", {})
     thumbs = snippet.get("thumbnails", {})
-    thumbnail = next((thumbs[size]["url"] for size in ("maxres", "standard", "high", "medium", "default")
-                      if size in thumbs and thumbs[size].get("url")), None)
+    thumbnail = next(
+        (
+            thumbs[size]["url"]
+            for size in ("maxres", "standard", "high", "medium", "default")
+            if size in thumbs and thumbs[size].get("url")
+        ),
+        None,
+    )
     description = snippet.get("description") or ""
     video_id = item.get("id")
     return {
@@ -143,21 +165,32 @@ def get_videos(ids: Iterable[str], full: bool = False) -> list:
     ids = list(ids)
     videos = []
     for start in range(0, len(ids), 50):
-        page = _api("GET", "/videos", {
-            "part": "snippet,statistics,contentDetails,status",
-            "id": ",".join(ids[start:start + 50]),
-        })
+        page = _api(
+            "GET",
+            "/videos",
+            {
+                "part": "snippet,statistics,contentDetails,status",
+                "id": ",".join(ids[start : start + 50]),
+            },
+        )
         videos.extend(summarize_video(item, full=full) for item in page.get("items", []))
     return videos
 
 
 def list_videos(playlist_id: str, limit: int = 50) -> list:
-    """Most recent uploads first. Reads the uploads playlist, which costs far less quota than search."""
+    """Most recent uploads first.
+
+    Reads the uploads playlist, which costs far less quota than search.
+    """
     ids: list = []
     page_token = None
     while len(ids) < limit:
-        params = {"part": "contentDetails", "playlistId": playlist_id,
-                  "maxResults": min(50, limit - len(ids)), "pageToken": page_token}
+        params = {
+            "part": "contentDetails",
+            "playlistId": playlist_id,
+            "maxResults": min(50, limit - len(ids)),
+            "pageToken": page_token,
+        }
         page = _api("GET", "/playlistItems", params)
         ids.extend(item["contentDetails"]["videoId"] for item in page.get("items", []))
         page_token = page.get("nextPageToken")
@@ -169,6 +202,7 @@ def list_videos(playlist_id: str, limit: int = 50) -> list:
 # --------------------------------------------------------------------------
 # Metadata
 # --------------------------------------------------------------------------
+
 
 def _parse_time(value: str) -> datetime:
     text = value.strip()
@@ -182,7 +216,7 @@ def _parse_time(value: str) -> datetime:
         ) from exc
     if moment.tzinfo is None:
         raise ValidationError("publishAt needs a time zone, for example 2026-01-15T17:00:00-06:00.")
-    return moment.astimezone(timezone.utc)
+    return moment.astimezone(UTC)
 
 
 def tags_length(tags: Iterable[str]) -> int:
@@ -217,7 +251,9 @@ def validate_meta(meta: dict, *, require_declarations: bool) -> dict:
             problems.append("description must not contain < or >")
     tags = clean.get("tags")
     if tags is not None:
-        if not isinstance(tags, list) or not all(isinstance(tag, str) and tag.strip() for tag in tags):
+        if not isinstance(tags, list) or not all(
+            isinstance(tag, str) and tag.strip() for tag in tags
+        ):
             problems.append("tags must be a list of non-empty strings")
         elif tags_length(tags) > 500:
             problems.append(f"tags use {tags_length(tags)} characters; YouTube allows 500 in total")
@@ -228,8 +264,13 @@ def validate_meta(meta: dict, *, require_declarations: bool) -> dict:
         problems.append(f"privacyStatus must be one of {', '.join(PRIVACY_VALUES)}")
     if clean.get("license") is not None and clean["license"] not in LICENSE_VALUES:
         problems.append(f"license must be one of {', '.join(LICENSE_VALUES)}")
-    for flag in ("madeForKids", "containsSyntheticMedia", "embeddable", "publicStatsViewable",
-                 "notifySubscribers"):
+    for flag in (
+        "madeForKids",
+        "containsSyntheticMedia",
+        "embeddable",
+        "publicStatsViewable",
+        "notifySubscribers",
+    ):
         if flag in clean and not isinstance(clean[flag], bool):
             problems.append(f"{flag} must be true or false")
     if "publishAt" in clean:
@@ -238,7 +279,7 @@ def validate_meta(meta: dict, *, require_declarations: bool) -> dict:
         except ValidationError as exc:
             problems.append(str(exc))
         else:
-            if moment <= datetime.now(timezone.utc):
+            if moment <= datetime.now(UTC):
                 problems.append("publishAt must be in the future")
             if privacy not in (None, "private"):
                 problems.append("a scheduled video must have privacyStatus private until publishAt")
@@ -249,10 +290,15 @@ def validate_meta(meta: dict, *, require_declarations: bool) -> dict:
             problems.append("title is required")
         for flag, question in (
             ("madeForKids", "is this video made for kids?"),
-            ("containsSyntheticMedia", "does it contain realistic altered or AI-generated content?"),
+            (
+                "containsSyntheticMedia",
+                "does it contain realistic altered or AI-generated content?",
+            ),
         ):
             if flag not in clean:
-                problems.append(f"{flag} must be set explicitly: ask the channel owner ({question})")
+                problems.append(
+                    f"{flag} must be set explicitly: ask the channel owner ({question})"
+                )
     if problems:
         raise ValidationError("Metadata problems:\n- " + "\n- ".join(problems))
     return clean
@@ -278,6 +324,7 @@ def build_resource(meta: dict) -> dict:
 # Upload
 # --------------------------------------------------------------------------
 
+
 def _check_session_host(session_url: str, base: str) -> None:
     host = urlparse(session_url).hostname or ""
     base_host = urlparse(base).hostname or ""
@@ -286,7 +333,9 @@ def _check_session_host(session_url: str, base: str) -> None:
     else:
         allowed = host == base_host or host.endswith(".googleapis.com")
     if not allowed:
-        raise transport.ApiError(502, "The upload session points at an unexpected host; refusing to send the video.")
+        raise transport.ApiError(
+            502, "The upload session points at an unexpected host; refusing to send the video."
+        )
 
 
 def _received(headers) -> int:
@@ -296,8 +345,13 @@ def _received(headers) -> int:
     return int(match.group(1)) + 1 if match else 0
 
 
-def upload_video(path: Path, meta: dict, chunk_size: int = 8 * 1024 * 1024,
-                 progress: Optional[Callable[[int, int], None]] = None, max_failures: int = 6) -> dict:
+def upload_video(
+    path: Path,
+    meta: dict,
+    chunk_size: int = 8 * 1024 * 1024,
+    progress: Callable[[int, int], None] | None = None,
+    max_failures: int = 6,
+) -> dict:
     """Resumable upload. Returns the created video resource."""
     size = path.stat().st_size
     if size == 0:
@@ -362,7 +416,9 @@ def upload_video(path: Path, meta: dict, chunk_size: int = 8 * 1024 * 1024,
                 else:
                     failures += 1  # The server accepted nothing new; do not spin forever.
                     if failures > max_failures:
-                        raise transport.ApiError(502, "The upload stopped making progress. Run it again to retry.")
+                        raise transport.ApiError(
+                            502, "The upload stopped making progress. Run it again to retry."
+                        )
                 sent = stored
                 if progress:
                     progress(sent, size)
@@ -374,7 +430,9 @@ def upload_video(path: Path, meta: dict, chunk_size: int = 8 * 1024 * 1024,
             failures += 1
             if failures > max_failures:
                 if status is None:
-                    raise transport.TransportError("The upload kept losing its connection. Run it again to retry.")
+                    raise transport.TransportError(
+                        "The upload kept losing its connection. Run it again to retry."
+                    )
                 raise transport.parse_error(status, body)
             transport.backoff(failures - 1)
             try:
@@ -408,7 +466,9 @@ def update_video(video_id: str, changes: dict) -> dict:
     page = _api("GET", "/videos", {"part": "snippet,status", "id": video_id})
     items = page.get("items") or []
     if not items:
-        raise transport.ApiError(404, f"Video {video_id} was not found on the signed-in channel.", "videoNotFound")
+        raise transport.ApiError(
+            404, f"Video {video_id} was not found on the signed-in channel.", "videoNotFound"
+        )
     current = items[0]
     parts = []
     body = {"id": video_id}
@@ -420,9 +480,19 @@ def update_video(video_id: str, changes: dict) -> dict:
         parts.append("snippet")
     if any(key in changes for key in STATUS_KEYS):
         status = current.get("status", {})
-        merged = {key: status[key] for key in ("privacyStatus", "publishAt", "embeddable", "license",
-                                               "publicStatsViewable", "selfDeclaredMadeForKids",
-                                               "containsSyntheticMedia") if key in status}
+        merged = {
+            key: status[key]
+            for key in (
+                "privacyStatus",
+                "publishAt",
+                "embeddable",
+                "license",
+                "publicStatsViewable",
+                "selfDeclaredMadeForKids",
+                "containsSyntheticMedia",
+            )
+            if key in status
+        }
         for key in STATUS_KEYS:
             if key in changes:
                 merged["selfDeclaredMadeForKids" if key == "madeForKids" else key] = changes[key]
@@ -459,14 +529,22 @@ def set_thumbnail(video_id: str, path: Path) -> dict:
     return {"videoId": video_id, "thumbnailSet": True, "bytes": len(data)}
 
 
-def upload_captions(video_id: str, path: Path, language: str, name: str = "", draft: bool = False) -> dict:
+def upload_captions(
+    video_id: str, path: Path, language: str, name: str = "", draft: bool = False
+) -> dict:
     boundary = "channelwright-" + uuid.uuid4().hex
-    metadata = {"snippet": {"videoId": video_id, "language": language, "name": name, "isDraft": draft}}
+    metadata = {
+        "snippet": {"videoId": video_id, "language": language, "name": name, "isDraft": draft}
+    }
     body = (
-        f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
-        f"{json.dumps(metadata)}\r\n"
-        f"--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
-    ).encode("utf-8") + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        (
+            f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+            f"{json.dumps(metadata)}\r\n"
+            f"--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
+        ).encode()
+        + path.read_bytes()
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
     base = config.endpoint("CHANNELWRIGHT_UPLOAD_API")
     status, _headers, payload = transport.raw(
         "POST",
@@ -488,22 +566,31 @@ def upload_captions(video_id: str, path: Path, language: str, name: str = "", dr
 # Playlists
 # --------------------------------------------------------------------------
 
+
 def list_playlists(limit: int = 50) -> list:
     playlists: list = []
     page_token = None
     while len(playlists) < limit:
-        page = _api("GET", "/playlists", {
-            "part": "snippet,status,contentDetails", "mine": "true",
-            "maxResults": min(50, limit - len(playlists)), "pageToken": page_token,
-        })
+        page = _api(
+            "GET",
+            "/playlists",
+            {
+                "part": "snippet,status,contentDetails",
+                "mine": "true",
+                "maxResults": min(50, limit - len(playlists)),
+                "pageToken": page_token,
+            },
+        )
         for item in page.get("items", []):
-            playlists.append({
-                "id": item.get("id"),
-                "title": item.get("snippet", {}).get("title"),
-                "description": item.get("snippet", {}).get("description"),
-                "privacyStatus": item.get("status", {}).get("privacyStatus"),
-                "videoCount": item.get("contentDetails", {}).get("itemCount"),
-            })
+            playlists.append(
+                {
+                    "id": item.get("id"),
+                    "title": item.get("snippet", {}).get("title"),
+                    "description": item.get("snippet", {}).get("description"),
+                    "privacyStatus": item.get("status", {}).get("privacyStatus"),
+                    "videoCount": item.get("contentDetails", {}).get("itemCount"),
+                }
+            )
         page_token = page.get("nextPageToken")
         if not page_token:
             break
@@ -513,18 +600,30 @@ def list_playlists(limit: int = 50) -> list:
 def create_playlist(title: str, description: str = "", privacy: str = "private") -> dict:
     if privacy not in PRIVACY_VALUES:
         raise ValidationError(f"privacy must be one of {', '.join(PRIVACY_VALUES)}")
-    item = _api("POST", "/playlists", {"part": "snippet,status"}, {
-        "snippet": {"title": title, "description": description},
-        "status": {"privacyStatus": privacy},
-    })
+    item = _api(
+        "POST",
+        "/playlists",
+        {"part": "snippet,status"},
+        {
+            "snippet": {"title": title, "description": description},
+            "status": {"privacyStatus": privacy},
+        },
+    )
     return {"id": item.get("id"), "title": title, "privacyStatus": privacy}
 
 
 def add_to_playlist(playlist_id: str, video_id: str) -> dict:
-    item = _api("POST", "/playlistItems", {"part": "snippet"}, {
-        "snippet": {"playlistId": playlist_id,
-                    "resourceId": {"kind": "youtube#video", "videoId": video_id}},
-    })
+    item = _api(
+        "POST",
+        "/playlistItems",
+        {"part": "snippet"},
+        {
+            "snippet": {
+                "playlistId": playlist_id,
+                "resourceId": {"kind": "youtube#video", "videoId": video_id},
+            },
+        },
+    )
     return {"playlistId": playlist_id, "videoId": video_id, "playlistItemId": item.get("id")}
 
 
@@ -532,13 +631,20 @@ def add_to_playlist(playlist_id: str, video_id: str) -> dict:
 # Comments
 # --------------------------------------------------------------------------
 
-def list_comments(video_id: Optional[str] = None, channel_id: Optional[str] = None,
-                  limit: int = 50, order: str = "time") -> list:
+
+def list_comments(
+    video_id: str | None = None, channel_id: str | None = None, limit: int = 50, order: str = "time"
+) -> list:
     threads: list = []
     page_token = None
     while len(threads) < limit:
-        params = {"part": "snippet", "maxResults": min(100, limit - len(threads)),
-                  "order": order, "textFormat": "plainText", "pageToken": page_token}
+        params = {
+            "part": "snippet",
+            "maxResults": min(100, limit - len(threads)),
+            "order": order,
+            "textFormat": "plainText",
+            "pageToken": page_token,
+        }
         if video_id:
             params["videoId"] = video_id
         else:
@@ -548,16 +654,18 @@ def list_comments(video_id: Optional[str] = None, channel_id: Optional[str] = No
             snippet = item.get("snippet", {})
             top = snippet.get("topLevelComment", {})
             comment = top.get("snippet", {})
-            threads.append({
-                "threadId": item.get("id"),
-                "commentId": top.get("id"),
-                "videoId": snippet.get("videoId"),
-                "author": comment.get("authorDisplayName"),
-                "text": comment.get("textDisplay"),
-                "likes": comment.get("likeCount"),
-                "replies": snippet.get("totalReplyCount"),
-                "publishedAt": comment.get("publishedAt"),
-            })
+            threads.append(
+                {
+                    "threadId": item.get("id"),
+                    "commentId": top.get("id"),
+                    "videoId": snippet.get("videoId"),
+                    "author": comment.get("authorDisplayName"),
+                    "text": comment.get("textDisplay"),
+                    "likes": comment.get("likeCount"),
+                    "replies": snippet.get("totalReplyCount"),
+                    "publishedAt": comment.get("publishedAt"),
+                }
+            )
         page_token = page.get("nextPageToken")
         if not page_token:
             break
@@ -568,7 +676,12 @@ def reply_to_comment(parent_id: str, text: str) -> dict:
     text = text.strip()
     if not text:
         raise ValidationError("The reply text is empty.")
-    item = _api("POST", "/comments", {"part": "snippet"}, {
-        "snippet": {"parentId": parent_id, "textOriginal": text},
-    })
+    item = _api(
+        "POST",
+        "/comments",
+        {"part": "snippet"},
+        {
+            "snippet": {"parentId": parent_id, "textOriginal": text},
+        },
+    )
     return {"replyId": item.get("id"), "parentId": parent_id, "posted": True}
