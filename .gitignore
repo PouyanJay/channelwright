@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Build output
+dist/
+*.plugin
+channelwright.zip
+
+# Never commit sign-in material or keys
+client_secret*.json
+token.json
+pending_device.json
+.env
+.env.*
+*.pem
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

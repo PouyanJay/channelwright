@@ -1,0 +1,45 @@
+# Channelwright
+
+Run a YouTube channel from a conversation with Claude. Channelwright takes a video from idea to published and then helps you look after it: brief, script, hand-off to a video maker, thumbnail, title and description, upload with every setting, promotion, analytics review, and channel audits.
+
+## Install
+
+In the Claude app: Customize, Plugins, Add, then Add marketplace with `https://github.com/PouyanJay/channelwright`, or Upload plugin with its release archive.
+
+In Claude Code:
+
+```
+/plugin install channelwright --marketplace PouyanJay/channelwright
+```
+
+## Use it
+
+Start with setup, then make a video:
+
+| Say | Skill | What happens |
+|---|---|---|
+| "Set up channelwright" | `setup` | Builds your channel profile and connects YouTube |
+| "Make a video about ..." | `new-video` | Runs the whole pipeline with approval gates |
+| "Make a thumbnail for ..." | `thumbnail` | Three concepts, produced and checked at feed size |
+| "Write the title and description" | `packaging` | Titles, description, chapters, tags, cold review |
+| "Upload this to YouTube" | `publish` | Private upload, all settings, release on your approval |
+| "How is my channel doing?" | `promote` | Launch plans, analytics review, comment replies |
+| "Audit my channel" | `channel-audit` | Benchmark against channels you choose, ranked fixes |
+
+In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:new-video`.
+
+## What it needs
+
+- Python 3.9 or newer for the bundled command-line tool. Nothing else to install.
+- For publishing and analytics: a free Google Cloud project that you create. `setup` walks you through it in about ten minutes.
+- For AI-generated thumbnail art: optional. An OpenAI API key, or any image tool you already use. Designed thumbnails work with no account at all.
+
+## Data and safety
+
+- Channelwright signs in to YouTube with an OAuth client that you own. Requests go from your machine straight to Google. There is no channelwright server.
+- The sign-in is stored in a private config folder on the machine that runs the tool, never in the plugin or your project.
+- When you use AI thumbnail art through the API, the image prompt is sent to OpenAI under your key.
+- Videos are uploaded as private. Making a video public, scheduling it, or posting a comment reply requires your approval in the conversation every time.
+- There is no delete command.
+
+Not affiliated with or endorsed by YouTube, Google, OpenAI, or Anthropic.
