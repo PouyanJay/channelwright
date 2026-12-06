@@ -2,7 +2,7 @@
   "name": "channelwright",
   "description": "Channelwright: run a YouTube channel from a conversation with Claude.",
   "owner": {
-    "name": "Channelwright contributors"
+    "name": "Pouyan Jahangiri"
   },
   "plugins": [
     {
