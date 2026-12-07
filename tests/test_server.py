@@ -215,6 +215,26 @@ class Approvals(McpTestCase):
         self.assertIn("did not approve", result["content"][0]["text"])
         self.assertEqual(self.uploads(), [])
 
+    def test_a_release_youtube_holds_back_is_reported_not_assumed(self):
+        self.state.privacy_lock = True
+        result, _out = self.call(
+            "update_video",
+            {"video_id": "v1", "changes": {"privacyStatus": "public"}, "owner_approved": True},
+        )
+        self.assertFalse(result["isError"], result)
+        held = result["structuredContent"]
+        self.assertEqual(held["privacyHeld"], {"requested": "public", "kept": "private"})
+        self.assertIn("Do not retry", held["hint"])
+
+    def test_a_refused_release_names_the_audit(self):
+        self.state.privacy_refuse = True
+        result, _out = self.call(
+            "update_video",
+            {"video_id": "v1", "changes": {"privacyStatus": "public"}, "owner_approved": True},
+        )
+        self.assertTrue(result["isError"])
+        self.assertIn("audit", json.dumps(result["content"]))
+
     def test_reply_shows_the_exact_text_to_the_owner(self):
         answer = {
             "jsonrpc": "2.0",

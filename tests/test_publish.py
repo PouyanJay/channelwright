@@ -195,6 +195,22 @@ class UploadCommand(CliTestCase):
         self.assertEqual(code, 0)
         self.assertEqual(output["privacyStatus"], "public")
 
+    def test_upload_kept_private_by_youtube_is_reported(self):
+        self.state.privacy_lock = True
+        code, output, err = self.run_cli(
+            "upload", self.video, "--meta", self.meta(privacyStatus="public"), "--allow-public"
+        )
+        self.assertEqual(code, 0, err)
+        self.assertEqual(output["privacyStatus"], "private")
+        self.assertEqual(output["privacyHeld"], {"requested": "public", "kept": "private"})
+        self.assertIn("yt_api_form", output["hint"])
+
+    def test_private_upload_is_not_flagged(self):
+        self.state.privacy_lock = True
+        code, output, err = self.run_cli("upload", self.video, "--meta", self.meta())
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("privacyHeld", output)
+
     def test_captions_need_a_language(self):
         code, _output, err = self.run_cli(
             "upload", self.video, "--meta", self.meta(), "--captions", self.captions
@@ -227,10 +243,52 @@ class UpdateCommand(CliTestCase):
         self.assertIn("--allow-public", err)
         self.assertEqual(self.state.puts, [])
 
-        code, _output, _err = self.run_cli("update", "v1", "--meta", changes, "--allow-public")
+        code, output, _err = self.run_cli("update", "v1", "--meta", changes, "--allow-public")
         self.assertEqual(code, 0)
         self.assertEqual(self.state.puts[0]["status"]["privacyStatus"], "public")
         self.assertNotIn("snippet", self.state.puts[0])
+        self.assertEqual(output["privacyStatus"], "public")
+        self.assertNotIn("privacyHeld", output)
+
+    def test_release_kept_private_by_youtube_is_reported(self):
+        self.state.privacy_lock = True
+        changes = self.write_json("changes.json", {"privacyStatus": "public"})
+        code, output, err = self.run_cli("update", "v1", "--meta", changes, "--allow-public")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(output["privacyHeld"], {"requested": "public", "kept": "private"})
+        self.assertIn("audit", output["hint"])
+
+    def test_schedule_kept_private_by_youtube_is_reported(self):
+        self.state.privacy_lock = True
+        changes = self.write_json(
+            "changes.json", {"privacyStatus": "private", "publishAt": future()}
+        )
+        code, output, err = self.run_cli("update", "v1", "--meta", changes, "--allow-public")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(output["privacyHeld"]["requested"], "scheduled")
+
+    def test_schedule_that_takes_is_not_flagged(self):
+        changes = self.write_json(
+            "changes.json", {"privacyStatus": "private", "publishAt": future()}
+        )
+        code, output, err = self.run_cli("update", "v1", "--meta", changes, "--allow-public")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(output["publishAt"])
+        self.assertNotIn("privacyHeld", output)
+
+    def test_refused_release_points_at_the_audit(self):
+        self.state.privacy_refuse = True
+        changes = self.write_json("changes.json", {"privacyStatus": "unlisted"})
+        code, _output, err = self.run_cli("update", "v1", "--meta", changes)
+        self.assertEqual(code, 4)
+        self.assertIn("privacyLocked", err)
+        self.assertIn("yt_api_form", err)
+
+    def test_refused_title_change_is_not_blamed_on_the_audit(self):
+        self.state.privacy_refuse = True
+        changes = self.write_json("changes.json", {"title": "New", "privacyStatus": "private"})
+        code, _output, err = self.run_cli("update", "v1", "--meta", changes)
+        self.assertEqual(code, 0, err)
 
     def test_update_does_not_demand_declarations(self):
         changes = self.write_json("changes.json", {"tags": ["new"]})

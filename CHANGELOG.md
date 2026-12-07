@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- Releases that YouTube does not apply are now reported, not assumed. Google locks videos uploaded from an unaudited Google Cloud project to private, which includes the project each owner creates for channelwright. `upload_video` and `update_video` compare the visibility YouTube kept with the one requested and return `privacyHeld` with the owner's options. A refused visibility change returns the reason `privacyLocked`.
+- The setup guide, the setup and publish skills and the user guide explain the audit lock and the two ways to release: Google's API audit, or a final upload from YouTube Studio.
+
 ## 0.3.0
 
 Channelwright now runs as native Claude tools.

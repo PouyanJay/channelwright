@@ -38,6 +38,8 @@ What the page does, so you can help if they ask:
 
 When it finishes, read the result: what is connected, the channel name, and `changes`. Say the channel name back to them and ask whether it is the right channel. If not, call `connect_services` again: the page has "Sign in with another account".
 
+Once YouTube is connected, tell them one thing plainly so it is not a surprise later: Google keeps videos uploaded from their own new Google Cloud project private until Google audits that project. Uploads, thumbnails, captions, playlists, comments and analytics all work. Going public needs either the audit or a final upload from YouTube Studio. `references/google-cloud-setup.md` ("Uploads stay private until Google audits the project") has the options.
+
 If the session cannot open a browser on the user's computer (for example a cloud session not linked to it), fall back to the command-line flows in `references/google-cloud-setup.md`, and tell the user to set `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` in their own environment. Never ask for any key, secret or code in the chat.
 
 ## 2. Choose the narration voice

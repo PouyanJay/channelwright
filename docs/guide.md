@@ -91,6 +91,7 @@ Sharing this repository costs its maintainers nothing per user: there is no host
 ## Limits, stated plainly
 
 - Channelwright improves the odds; it does not promise views or subscribers.
+- Google locks videos uploaded from an unaudited Google Cloud project to private, and the project you create for channelwright starts unaudited. Uploads work as private previews and every other feature works, but releasing a video needs Google's [API audit](https://support.google.com/youtube/contact/yt_api_form) or a final upload from YouTube Studio. The tools say so when it happens. [Details and options](../plugins/channelwright/skills/setup/references/google-cloud-setup.md#uploads-stay-private-until-google-audits-the-project).
 - Settings that YouTube exposes only in Studio are left to you, with a checklist after every upload: end screens, cards, the thumbnail test, monetisation, premieres.
 - Thumbnail click-through rate and impressions are shown in Studio and may not be available through the API; the review asks you for them when they matter.
 - The video itself is made by whatever video tool your Claude session has. Without one, channelwright produces a production package (script, shot list, narration) instead of a video file.

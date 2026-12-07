@@ -39,6 +39,12 @@ HINTS = {
         "Create one at youtube.com, then sign in again."
     ),
     "commentsDisabled": "Comments are turned off for that video.",
+    "privacyLocked": (
+        "YouTube refused to change who can see this video. Uploads from a Google Cloud project "
+        "that has not passed YouTube's API compliance audit are locked to private. Publish it "
+        "from YouTube Studio or apply for the audit at "
+        "https://support.google.com/youtube/contact/yt_api_form."
+    ),
     "invalid_client": (
         "Google does not recognise the OAuth client file. "
         "Download it again from Google Cloud Console."
@@ -48,6 +54,14 @@ HINTS = {
 PUBLIC_REFUSAL = (
     "This would make the video public now or on a schedule. Keep it private, show the channel "
     "owner exactly what will go live, and only release it after they approve."
+)
+PRIVACY_LOCK_URL = "https://support.google.com/youtube/contact/yt_api_form"
+PRIVACY_LOCK_HINT = (
+    "YouTube kept this video private. Google locks videos uploaded from a Google Cloud project "
+    "that has not passed YouTube's API compliance audit to private, and that includes a project "
+    "made for one channel. Do not retry. Tell the channel owner and let them choose: open the "
+    "video in YouTube Studio to see whether it says it is locked, upload the file directly in "
+    "YouTube Studio to publish it, or apply for the audit at " + PRIVACY_LOCK_URL + "."
 )
 REPLY_REFUSAL = (
     "A reply is posted publicly as the channel. Show the channel owner the exact text and post "
@@ -170,6 +184,27 @@ def goes_public(meta: dict) -> bool:
     return youtube.goes_public(meta)
 
 
+def privacy_held(requested: dict, result: dict) -> bool:
+    """True when YouTube kept a video private although it was asked to show or schedule it.
+
+    Marks `result` with what was asked, what YouTube kept, and what the owner can do.
+    """
+    wanted = requested.get("privacyStatus")
+    kept = result.get("privacyStatus")
+    if kept is None:
+        return False
+    held = (wanted in ("public", "unlisted") and kept != wanted) or (
+        bool(requested.get("publishAt")) and not result.get("publishAt")
+    )
+    if held:
+        result["privacyHeld"] = {
+            "requested": "scheduled" if requested.get("publishAt") else wanted,
+            "kept": kept,
+        }
+        result["hint"] = PRIVACY_LOCK_HINT
+    return held
+
+
 def upload(
     file: str | Path,
     meta: dict,
@@ -222,6 +257,7 @@ def upload(
         "followups": [],
         "partial": False,
     }
+    privacy_held(meta, result)
     followups = (
         ("thumbnail", thumb, lambda: youtube.set_thumbnail(video_id, thumb)),
         (
@@ -255,7 +291,16 @@ def update(video_id: str, changes: dict, *, approved: bool = False, dry_run: boo
         raise youtube.ValidationError(PUBLIC_REFUSAL)
     if dry_run:
         return {"dry_run": True, "videoId": video_id, "changes": changes}
-    return youtube.update_video(video_id, changes)
+    showing = changes.get("privacyStatus") in ("public", "unlisted") or "publishAt" in changes
+    try:
+        result = youtube.update_video(video_id, changes)
+    except transport.ApiError as exc:
+        # A refused visibility change with no better explanation is most often the audit lock.
+        if showing and exc.status == 403 and exc.reason not in HINTS:
+            raise transport.ApiError(exc.status, str(exc), "privacyLocked", exc.payload) from exc
+        raise
+    privacy_held(changes, result)
+    return result
 
 
 def set_thumbnail(video_id: str, file: str | Path) -> dict:

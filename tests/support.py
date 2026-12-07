@@ -77,6 +77,9 @@ class FakeState:
         self.thumbnail_status = 200
         self.quota_exhausted = False
         self.puts = []
+        self.video_status = {}  # video id -> status fields saved by PUT
+        self.privacy_lock = False  # YouTube's audit lock: keeps every video private
+        self.privacy_refuse = False  # answer 403 to a visibility change
 
     def calls(self, method: str, path_prefix: str) -> list:
         return [
@@ -290,10 +293,23 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"id": "PL-new"})
         if path == "/youtube/v3/videos" and method == "GET":
             ids = [item for item in query.get("id", "").split(",") if item]
-            return self._send(200, {"items": [video_item(i, title=f"Video {i}") for i in ids]})
+            items = [video_item(i, title=f"Video {i}") for i in ids]
+            for item in items:
+                item["status"].update(state.video_status.get(item["id"], {}))
+            return self._send(200, {"items": items})
         if path == "/youtube/v3/videos" and method == "PUT":
-            state.puts.append(json.loads(body.decode()))
-            return self._send(200, {"id": json.loads(body.decode())["id"]})
+            sent = json.loads(body.decode())
+            state.puts.append(sent)
+            status = sent.get("status") or {}
+            showing = status.get("privacyStatus") != "private" or status.get("publishAt")
+            if status and showing and state.privacy_refuse:
+                refusal = {"code": 403, "message": "Forbidden", "errors": [{"reason": "forbidden"}]}
+                return self._send(403, {"error": refusal})
+            if status and not state.privacy_lock:
+                state.video_status[sent["id"]] = {
+                    key: status[key] for key in ("privacyStatus", "publishAt") if key in status
+                }
+            return self._send(200, {"id": sent["id"]})
         if path == "/youtube/v3/commentThreads":
             return self._send(
                 200,
@@ -343,8 +359,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(503, {"error": {"code": 503, "message": "Backend error"}})
             state.upload_bytes.extend(body)
             if end + 1 == total:
-                privacy = state.upload_meta.get("status", {}).get("privacyStatus", "private")
-                return self._send(200, {"id": "vid-123", "status": {"privacyStatus": privacy}})
+                sent = state.upload_meta.get("status", {})
+                status = {"privacyStatus": sent.get("privacyStatus", "private")}
+                if sent.get("publishAt"):
+                    status["publishAt"] = sent["publishAt"]
+                if state.privacy_lock:
+                    status = {"privacyStatus": "private"}
+                return self._send(200, {"id": "vid-123", "status": status})
             return self._resume_answer()
         if path == "/upload/youtube/v3/thumbnails/set":
             if state.thumbnail_status != 200:

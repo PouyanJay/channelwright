@@ -66,6 +66,22 @@ To end access:
 - https://myaccount.google.com/permissions lists the app and can remove it.
 - Deleting the OAuth client or the project in Google Cloud Console ends it for good.
 
+## Uploads stay private until Google audits the project
+
+Google locks every video uploaded through the API from an unaudited Google Cloud project created after 28 July 2020 to private. A project made for one channel is no exception. In practice:
+
+- Uploads work, and the video appears in YouTube Studio as private.
+- Making it public, unlisted or scheduled fails, or YouTube quietly keeps it private. `upload_video` and `update_video` then report `privacyHeld` (or the error reason `privacyLocked`) with what the owner can do.
+- Expect a video that is already locked to stay locked, even after a later audit. Plan to upload it again.
+
+The owner has three options:
+
+1. **Publish from YouTube Studio.** Upload the finished file in Studio and copy the title, description, tags and declarations from `packaging.json`. channelwright still does everything else: the private upload works as a full preview, and thumbnails, captions, playlists, comments and analytics work through the API on any video.
+2. **Apply for the audit.** Fill in Google's [YouTube API Services audit and quota extension form](https://support.google.com/youtube/contact/yt_api_form) for the project. Google reviews the project against the YouTube API Services terms. That takes weeks and is not guaranteed for a personal project. Once it passes, new uploads can go public and the release step works.
+3. **Keep the video private or share the private link** with chosen viewers from Studio, if that is all they need.
+
+Google's rule is stated on the [videos.insert reference](https://developers.google.com/youtube/v3/docs/videos/insert) and in [quota and compliance audits](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits).
+
 ## Quota
 
 Each project gets 10,000 units a day for most calls, and a separate allowance of 100 video uploads a day. A read costs 1 unit and most changes cost 50. A normal publishing day uses a few hundred units. The quota resets at midnight Pacific time. Raising it requires Google's audit form and is not needed for one channel.
@@ -78,5 +94,6 @@ Each project gets 10,000 units a day for most calls, and a separate allowance of
 | `access_denied` | Consent declined, or the account is not a test user while the app is in Testing | Publish the app (step 4) or add the account under Audience, Test users |
 | `accessNotConfigured` or `SERVICE_DISABLED` | An API is not enabled | Step 2 |
 | `youtubeSignupRequired` | The Google account has no channel | Create a channel at youtube.com, then sign in again |
+| `privacyHeld`, `privacyLocked`, or "Locked as private" in Studio | The project has not passed YouTube's API audit | See "Uploads stay private until Google audits the project" |
 | Thumbnail upload returns 403 | Channel not phone-verified | https://www.youtube.com/verify |
 | Wrong channel named by `cw channel` | Signed in with another account or brand channel | `cw auth logout`, then sign in and pick the right one |
