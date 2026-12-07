@@ -205,7 +205,25 @@ class _Handler(BaseHTTPRequestHandler):
             return None
         return "/" + rest
 
+    def _read_body(self) -> bytes | None:
+        """Read the whole request body, or None when its length is missing or too large.
+
+        The body is read even when the request will be refused: closing a socket that still
+        holds unread data makes Windows reset the connection, and the reply is lost.
+        """
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length <= 0 or length > MAX_BODY:
+            self.close_connection = True
+            return None
+        return self.rfile.read(length)
+
     def _body(self) -> dict | None:
+        raw = self._read_body()
+        if raw is None:
+            return None
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return None
         origin = self.headers.get("Origin")
@@ -215,13 +233,7 @@ class _Handler(BaseHTTPRequestHandler):
         ):
             return None
         try:
-            length = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            return None
-        if length <= 0 or length > MAX_BODY:
-            return None
-        try:
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            data = json.loads(raw.decode("utf-8"))
         except ValueError:
             return None
         return data if isinstance(data, dict) else None
@@ -262,9 +274,11 @@ class _Handler(BaseHTTPRequestHandler):
     # ---- POST -------------------------------------------------------------
     def do_POST(self):
         if not self._host_ok():
+            self._read_body()
             return self._refuse(403)
         route = self._route()
         if route is None:
+            self._read_body()
             return self._refuse()
         data = self._body()
         if data is None:

@@ -8,6 +8,10 @@ All notable changes are recorded here. Versions follow [Semantic Versioning](htt
 
 - Install instructions lead with the Claude app's Plugins screen, which saves the plugin to the claude.ai account and syncs it to Claude Code with nothing to type. The desktop app's **+** menu and the terminal follow as alternatives, and the docs warn against installing by typing commands into a chat.
 
+### Fixed
+
+- The connect page reads a request's body before refusing it. On Windows, replying to a refused request with its body unread reset the connection and the reply was lost.
+
 ## 0.3.1
 
 ### Added
