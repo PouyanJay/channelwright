@@ -22,7 +22,7 @@ On Claude Code older than 2.1.275, use two steps instead:
 /plugin install channelwright@channelwright
 ```
 
-Then say "use channelwright". In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:channelwright` or `/channelwright:new-video`.
+Claude Code asks for optional OpenAI and ElevenLabs keys during install; you can leave them empty. Then say "use channelwright". In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:channelwright` or `/channelwright:new-video`.
 
 ## Requirements
 
@@ -69,9 +69,11 @@ OpenAI's text-to-speech endpoint is not used: OpenAI has deprecated it and it sh
 
 | Surface | Skills | Cold reviewer | Notes |
 |---|---|---|---|
-| Claude Code | Yes | As a sub-agent | The tool runs on your machine; the connect page opens in your browser |
-| Cowork tasks in the Claude desktop app | Yes | As a sub-agent | |
-| Chat in the Claude app | Yes | Falls back to an inline cold pass | Chat does not load plugin agents |
+| Claude Code | Yes | As a sub-agent | The MCP server runs on your machine; the connect page opens in your browser |
+| Cowork tasks in the Claude desktop app | Yes | As a sub-agent | Not yet verified with the MCP server; the skills fall back to the command line if its tools are missing |
+| Chat in the Claude app | Yes | Falls back to an inline cold pass | Chat does not load plugin agents or local servers; the command-line fallback needs a shell |
+
+The MCP server is started by Claude as `python3 mcp_server.py`. If your `python3` is older than 3.11, it finds a newer one by itself (Homebrew and python.org locations included). If there is none, its `status` tool says what to install. On Windows, `python3` must exist on the PATH for the server to start; otherwise the skills use the command line through the `py` launcher.
 
 ## What it costs
 
@@ -92,4 +94,4 @@ Sharing this repository costs its maintainers nothing per user: there is no host
 - Settings that YouTube exposes only in Studio are left to you, with a checklist after every upload: end screens, cards, the thumbnail test, monetisation, premieres.
 - Thumbnail click-through rate and impressions are shown in Studio and may not be available through the API; the review asks you for them when they matter.
 - The video itself is made by whatever video tool your Claude session has. Without one, channelwright produces a production package (script, shot list, narration) instead of a video file.
-- The command-line tool is covered by an automated suite that runs against a local stand-in for the APIs. The [changelog](../CHANGELOG.md) lists what has been exercised against the live services.
+- The MCP server and command-line tool are covered by an automated suite that runs against a local stand-in for the APIs. The [changelog](../CHANGELOG.md) lists what has been exercised against the live services.

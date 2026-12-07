@@ -31,7 +31,7 @@ In Claude Code and Cowork the skills are also slash commands, for example `/chan
 
 ## What it needs
 
-- Python 3.11 or newer for the bundled command-line tool on macOS, Windows or Linux (the one built into macOS is too old; `setup` helps you install a current one). Nothing else to install.
+- Python 3.11 or newer on macOS, Windows or Linux, for the plugin's built-in MCP server. It finds a current Python even if the default `python3` is older, and tells you what to install if there is none. Nothing else to install.
 - For publishing and analytics: a free Google Cloud project that you create. `setup` walks you through it in about ten minutes.
 - For AI-generated thumbnail art: optional. An OpenAI API key, or any image tool you already use. Designed thumbnails work with no account at all.
 - For AI narration: optional. An ElevenLabs API key. Without one you get narration text to record yourself.
@@ -42,7 +42,7 @@ In Claude Code and Cowork the skills are also slash commands, for example `/chan
 - The sign-in is stored in a private config folder on the machine that runs the tool, never in the plugin or your project.
 - API keys are entered on a local page served only to your machine and saved where only your user account can read them. They never go through the chat.
 - When you use AI thumbnail art, the image prompt is sent to OpenAI under your key. When you use AI narration, the script is sent to ElevenLabs under your key.
-- Videos are uploaded as private. Making a video public, scheduling it, or posting a comment reply requires your approval in the conversation every time.
+- Videos are uploaded as private. Making a video public, scheduling it, or posting a comment reply asks for your approval every time, through a prompt from the plugin itself where Claude supports it.
 - There is no delete command.
 
 Not affiliated with or endorsed by YouTube, Google, OpenAI, ElevenLabs, or Anthropic.

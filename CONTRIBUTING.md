@@ -5,7 +5,7 @@ Thanks for helping. Issues and pull requests are welcome.
 ## Ground rules
 
 1. **No shared accounts, ever.** Nothing in this repository may depend on a particular person's Google project, API key, channel, or hosted service. Every user brings their own.
-2. **Standard library only** in the command-line tool. Optional features may use Pillow or ffmpeg when present and must fail with a clear message when absent.
+2. **Standard library only** in the MCP server and command-line tool. Optional features may use Pillow or ffmpeg when present and must fail with a clear message when absent.
 3. **Safety gates do not get weaker.** Uploads stay private by default; releasing a video and posting a reply stay behind explicit flags; the two owner declarations stay mandatory; there is no delete command. Changes in this area need a test and a reason.
 4. **Secrets never reach stdout, stderr, logs, or files outside the config home.** Keys come from environment variables only.
 5. **Skills are instructions for Claude**, written as short directives. Keep each `SKILL.md` lean and move detail into `references/`.

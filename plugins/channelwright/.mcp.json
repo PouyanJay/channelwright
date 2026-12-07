@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "channelwright": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/skills/cli/scripts/mcp_server.py"
+      ],
+      "env": {
+        "CHANNELWRIGHT_OPENAI_API_KEY": "${user_config.openai_api_key}",
+        "CHANNELWRIGHT_ELEVENLABS_API_KEY": "${user_config.elevenlabs_api_key}"
+      }
+    }
+  }
+}

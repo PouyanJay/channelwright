@@ -4,7 +4,7 @@ channelwright signs in to YouTube through an OAuth client that the channel owner
 
 Cost: none. The YouTube Data API and the YouTube Analytics API are free within a daily quota, and no billing account is required.
 
-The connect page (`cw connect`) shows these steps with an Open button for each console page and takes the downloaded file directly, so most owners never need this document. It is the detail behind each step, the command-line fallback, and the troubleshooting table.
+The connect page (the `connect_services` tool) shows these steps with an Open button for each console page and takes the downloaded file directly, so most owners never need this document. It is the detail behind each step, the command-line fallback, and the troubleshooting table.
 
 Google renames console pages from time to time. If a label below is missing, look for the nearest equivalent rather than stopping.
 

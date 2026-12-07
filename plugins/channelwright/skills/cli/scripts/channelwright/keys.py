@@ -1,8 +1,10 @@
 """API keys for the image and voice services.
 
-A key comes from the environment first, then from a file in the config home
-that only the owner can read. Keys reach that file through the local connect
-page (`cw connect`), never through a chat. Nothing here prints or returns a
+A key comes from the plugin's own settings first (entered when the plugin is
+installed, passed to the MCP server as CHANNELWRIGHT_*_API_KEY), then from the
+service's usual environment variable, then from a file in the config home that
+only the owner can read. Keys reach that file through the local connect page,
+never through a chat. Nothing here prints or returns a
 key value: callers get the key itself only from `get`.
 """
 
@@ -19,12 +21,14 @@ PROVIDERS = {
         "label": "OpenAI",
         "purpose": "AI thumbnail art (GPT Image)",
         "env": "OPENAI_API_KEY",
+        "plugin_env": "CHANNELWRIGHT_OPENAI_API_KEY",
         "get_key_url": "https://platform.openai.com/api-keys",
     },
     "elevenlabs": {
         "label": "ElevenLabs",
         "purpose": "AI narration (text to speech)",
         "env": "ELEVENLABS_API_KEY",
+        "plugin_env": "CHANNELWRIGHT_ELEVENLABS_API_KEY",
         "get_key_url": "https://elevenlabs.io/app/settings/api-keys",
     },
 }
@@ -53,23 +57,24 @@ def _load() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def get(provider: str) -> str | None:
-    """Return the key for a provider, or None. The environment wins over the saved file."""
+def _lookup(provider: str) -> tuple[str | None, str | None]:
     info = _check(provider)
-    from_env = os.environ.get(info["env"])
-    if from_env:
-        return from_env
+    for variable, label in ((info["plugin_env"], "plugin settings"), (info["env"], "environment")):
+        value = os.environ.get(variable, "").strip()
+        if value:
+            return value, label
     saved = _load().get(provider)
-    return str(saved) if saved else None
+    return (str(saved), "saved") if saved else (None, None)
+
+
+def get(provider: str) -> str | None:
+    """Return the key for a provider, or None."""
+    return _lookup(provider)[0]
 
 
 def source(provider: str) -> str | None:
-    info = _check(provider)
-    if os.environ.get(info["env"]):
-        return "environment"
-    if _load().get(provider):
-        return "saved"
-    return None
+    """Where the key comes from: plugin settings, environment, saved, or None."""
+    return _lookup(provider)[1]
 
 
 def save(provider: str, key: str) -> None:

@@ -12,25 +12,23 @@ Four steps, in this order. Each service is optional and can be connected later:
 3. Workspace and channel profile
 4. Mark setup done and report
 
-`cw` means `python3 "${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py"`. The `cli` skill says which Python to use and lists its safety rules; follow them.
+Every action goes through the channelwright tools from the plugin's MCP server, named in backticks below, such as `status` or `upload_video`. If those tools are not available in this session, use the command-line fallback in the `cli` skill, which maps each tool to a `cw` command. The `cli` skill lists the safety rules; follow them.
 
 Speak in plain language. Do not show paths, JSON, or command output unless the user asks. Ask questions the way the `channelwright` skill describes: the question tool, recommended option first.
 
 ## 0. Look before asking
 
-Run `cw doctor`. If it says channelwright needs a newer Python and the `cli` skill's "Which Python" rule finds none, stop and help the user install one before anything else: on a Mac, `brew install python` if they have Homebrew, otherwise the installer from python.org; on Windows, the installer from python.org, which also installs the `py` launcher; on Linux, their package manager. They run the installer themselves. Then run `cw doctor` again.
+Call `status`. If the channelwright tools are missing, or `status` says channelwright needs a newer Python, stop and help the user install one before anything else: on a Mac, `brew install python` if they have Homebrew, otherwise the installer from python.org; on Windows, the installer from python.org, which also installs the `py` launcher; on Linux, their package manager. They run the installer themselves, then restart Claude so the plugin's server starts with it, and call `status` again.
 
 Note what is already connected, and skip what is done. If setup ran before (`onboarded` is true), ask what they want to change instead of starting over.
 
 ## 1. Connect services
 
-Tell the user, in two sentences: a page is opening in their browser where they connect YouTube, an image service and a voice service; keys and sign-ins stay on their computer and never go through this chat. Then run:
+Tell the user, in two sentences: a page is opening in their browser where they connect YouTube, an image service and a voice service; keys and sign-ins stay on their computer and never go through this chat. Then call `connect_services`.
 
-```
-cw connect
-```
+It opens the page and waits for the user to press **Done**. If it returns with `finished: waiting`, the page is still open: call it again to keep waiting, without asking the user anything in between. If the user says the page did not open, give them the `url` from the result.
 
-Run it in the background (it waits until the user presses **Done** on the page, up to 30 minutes) and wait for it to finish. Do not poll it or talk over it. If the user says the page did not open, give them the address the command printed on stderr.
+If the user already entered an OpenAI or ElevenLabs key when installing the plugin, `status` shows it as `plugin settings` and the page shows it as connected.
 
 What the page does, so you can help if they ask:
 
@@ -38,15 +36,15 @@ What the page does, so you can help if they ask:
 - **OpenAI.** An API key for AI thumbnail art. A ChatGPT subscription is not an API key; without one, thumbnails still work (designed, or a prompt they run in ChatGPT).
 - **ElevenLabs.** An API key for AI narration. Without one, the script is delivered as narration text to record or voice elsewhere.
 
-When the command finishes, read its JSON: what is connected, the channel name, and `changes`. Say the channel name back to them and ask whether it is the right channel. If not, run `cw connect` again: the page has "Sign in with another account".
+When it finishes, read the result: what is connected, the channel name, and `changes`. Say the channel name back to them and ask whether it is the right channel. If not, call `connect_services` again: the page has "Sign in with another account".
 
 If the session cannot open a browser on the user's computer (for example a cloud session not linked to it), fall back to the command-line flows in `references/google-cloud-setup.md`, and tell the user to set `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` in their own environment. Never ask for any key, secret or code in the chat.
 
 ## 2. Choose the narration voice
 
-Only if ElevenLabs is connected. Run `cw voice list --max 30` and pick three or four voices that suit the channel (by the descriptions and the profile's Voice section once known). Ask with the question tool: one option per voice with its name as the label and its description, plus the user's own voice as the last option ("I'll record it myself"). Mention that each voice has a preview link if they want to listen first, and give the links on request.
+Only if ElevenLabs is connected. Call `list_voices` and pick three or four voices that suit the channel (by the descriptions and the profile's Voice section once known). Ask with the question tool: one option per voice with its name as the label and its description, plus the user's own voice as the last option ("I'll record it myself"). Mention that each voice has a preview link if they want to listen first, and give the links on request.
 
-Save the choice with `cw config set voice <voice_id>`. If they chose their own voice, save `cw config set narration self`.
+Save the choice with `settings` (key `voice`, the voice id). If they chose their own voice, save key `narration` as `self`.
 
 ## 3. Workspace and profile
 
@@ -60,11 +58,11 @@ Save the choice with `cw config set voice <voice_id>`. If they chose their own v
   videos/<date>-<slug>/           one folder per video: brief, script, audio, thumbnails, receipt
 ```
 
-Pick the workspace in this order: a folder the user names; the project or connected folder of this session; this session's working directory. In the last case say once that it lasts only for this session, and send the profile file to the user so they can bring it back. Record the choice with `cw config set workspace <path>`.
+Pick the workspace in this order: a folder the user names; the project or connected folder of this session; this session's working directory. In the last case say once that it lasts only for this session, and send the profile file to the user so they can bring it back. Record the choice with `settings` (key `workspace`).
 
 **Profile.** If `channelwright/profile.md` exists, show a five-line summary and ask what changed. Otherwise build it from `references/profile-template.md`:
 
-- If YouTube is connected, first run `cw channel` and `cw videos list --max 15` and draft the answers from what the channel already does.
+- If YouTube is connected, first call `get_channel` and `list_videos` and draft the answers from what the channel already does.
 - Then ask one round of up to four questions with the question tool, each option a concrete proposal: who the primary viewer is, the main format and length, how it should sound, and the thumbnail look. Take everything the user already said before asking.
 - A second round only for publishing defaults that only the owner can decide: made for kids, and what is usually AI-generated (narration, visuals, nothing).
 - Anything not asked keeps a sensible default marked "(default)".
@@ -74,7 +72,7 @@ Write the profile, then read back the positioning line and the audience line and
 
 ## 4. Finish
 
-Run `cw config set onboarded <today's date, YYYY-MM-DD>`, so the `channelwright` skill does not start setup again.
+Save `settings` key `onboarded` as today's date (YYYY-MM-DD), so the `channelwright` skill does not start setup again.
 
 Give a short status, one line each: YouTube, thumbnails (AI art, designed, or hand-off), narration (voice name, own voice, or text only), profile. For anything not connected, name the one step that would connect it ("run set up channelwright again and add an OpenAI key").
 

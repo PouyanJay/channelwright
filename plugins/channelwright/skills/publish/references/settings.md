@@ -20,9 +20,9 @@ Every setting a video needs, where its value comes from, and whether channelwrig
 | Licence | `license` | Default `youtube` | `creativeCommon` lets others reuse the video |
 | Public like count | `publicStatsViewable` | Default true | |
 | Notify subscribers | `notifySubscribers` | Default true | Set false for back-catalogue uploads and re-uploads |
-| Thumbnail | `--thumbnail` | Thumbnail skill | PNG or JPEG under 2 MB; phone-verified channel |
-| Captions | `--captions`, `--captions-language` | From the script when narration matches it | `.srt` or `.vtt` |
-| Playlist | `--playlist` | Profile's series | `cw playlists list` for ids; `cw playlists create` for a new one |
+| Thumbnail | `thumbnail` argument | Thumbnail skill | PNG or JPEG under 2 MB; phone-verified channel |
+| Captions | `captions`, `captions_language` arguments | From the script when narration matches it | `.srt` or `.vtt` |
+| Playlist | `playlist_id` argument | Profile's series | `list_playlists` for ids; `create_playlist` for a new one |
 
 Common category ids: 1 Film and Animation, 10 Music, 20 Gaming, 22 People and Blogs, 24 Entertainment, 25 News and Politics, 26 Howto and Style, 27 Education, 28 Science and Technology.
 
@@ -48,7 +48,7 @@ First spoken line, at most two lines of about 42 characters.
 Next line.
 ```
 
-Timings must come from the finished audio. When exact timings are not available, skip the upload and let YouTube's automatic captions run, or upload as a draft with `cw captions <id> <file> --language <code> --draft` for the owner to adjust in Studio. Badly timed captions are worse than automatic ones.
+Timings must come from the finished audio. When exact timings are not available, skip the upload and let YouTube's automatic captions run, or upload as a draft with `upload_captions` (`draft` true) for the owner to adjust in Studio. Badly timed captions are worse than automatic ones.
 
 ## Scheduling
 

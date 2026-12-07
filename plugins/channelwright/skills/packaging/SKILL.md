@@ -16,7 +16,7 @@ Packaging decides whether the video gets watched at all. Write it from the video
 - The profile: voice, words to avoid, standard links, publishing defaults
 - The chosen thumbnail direction, if one exists
 
-If the video is already on YouTube and the user wants it improved, read it first with `cw videos get <id>` and, when signed in with analytics access, `cw analytics videos --video <id>`.
+If the video is already on YouTube and the user wants it improved, read it first with `get_videos` and, when signed in with analytics access, `analytics_report` (report `videos`, with its `video_id`). These are channelwright tools; the `cli` skill has the fallback when they are not available.
 
 ## 1. Titles
 

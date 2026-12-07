@@ -2,6 +2,25 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0
+
+Channelwright now runs as native Claude tools.
+
+### Added
+
+- A built-in MCP server (standard library only) that Claude starts from the plugin. It exposes 25 named tools, such as `status`, `connect_services`, `upload_video`, `generate_narration` and `preview_sheet`, with typed arguments and read-only or destructive hints.
+- Approval from the owner: releasing a video and replying to a comment ask the channel owner directly through an MCP approval prompt when the client supports it, so the model cannot approve on their behalf.
+- Inline previews: fitted thumbnails, rendered designs, feed-size sheets and video frames appear in the conversation. `show_image` displays any local image.
+- Upload progress as MCP progress notifications.
+- Optional OpenAI and ElevenLabs keys asked for at install (stored by Claude as sensitive settings).
+- A launcher that runs on any Python 3: it finds Python 3.11 or newer, including Homebrew and python.org locations missing from an app's PATH, or answers with a `status` tool that explains what to install.
+- Declared network hosts in the plugin manifest.
+
+### Changed
+
+- Every skill uses the MCP tools. The `cw` command line runs the same code (`actions.py`) and is the documented fallback.
+- The `cli` skill is now the tool reference, with each tool mapped to its command.
+
 ## 0.2.0
 
 Channelwright now behaves like a product: it sets itself up on first use and asks before it generates.

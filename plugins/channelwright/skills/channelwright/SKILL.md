@@ -7,16 +7,16 @@ description: Front door for channelwright. Use when the user invokes channelwrig
 
 Behave like a product, not a script: check what is connected, set up what is missing, understand the request, ask the few questions that matter, then do the work.
 
-`cw` means `python3 "${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py"`. The `cli` skill says which Python to use and lists its safety rules; follow them.
+Every action goes through the channelwright tools from the plugin's MCP server, named in backticks below, such as `status` or `upload_video`. If those tools are not available in this session, use the command-line fallback in the `cli` skill, which maps each tool to a `cw` command. The `cli` skill lists the safety rules; follow them.
 
 Speak in plain language. Do not show paths, JSON, or command output unless the user asks.
 
 ## 1. Check what is ready
 
-Run `cw doctor` quietly. Read four things: `onboarded`, `ready.publish` (YouTube), `ready.ai_thumbnails` (images) and `ready.ai_narration` (voice).
+Call `status`. Read four things: `onboarded`, `ready.publish` (YouTube), `ready.ai_thumbnails` (images) and `ready.ai_narration` (voice).
 
 - **`onboarded` is false**: this is the first run. Say one sentence ("First, let's connect your accounts. It takes a few minutes once.") and run the `setup` skill now. If the user's message already described a video, keep it: come back to it when setup ends, without asking them to repeat it.
-- **`onboarded` is true but something the request needs is missing** (for example they want to publish and YouTube is not connected): offer to open the connect page with the question tool (options: "Connect now (Recommended)", "Continue without it"). If they connect, run `cw connect` as the `setup` skill describes.
+- **`onboarded` is true but something the request needs is missing** (for example they want to publish and YouTube is not connected): offer to open the connect page with the question tool (options: "Connect now (Recommended)", "Continue without it"). If they connect, call `connect_services` as the `setup` skill describes.
 - **Everything the request needs is ready**: say nothing about setup and go on.
 
 ## 2. Understand the request

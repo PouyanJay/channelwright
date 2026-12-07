@@ -30,8 +30,8 @@ wrong guess would be expensive.
 ---
 
 > [!NOTE]
-> **Version 0.1.** The command-line tool is covered by a test suite that runs against a local
-> stand-in for the Google and OpenAI APIs. A full sign-in, upload and analytics run against a real
+> **Version 0.3.** The MCP server and command-line tool are covered by a test suite that runs
+> against a local stand-in for the Google, OpenAI and ElevenLabs APIs. A full sign-in, upload and analytics run against a real
 > channel has not been done yet. The [changelog](CHANGELOG.md) tracks what has been verified live,
 > and reports from first real-world use are very welcome.
 
@@ -45,8 +45,8 @@ Claude while keeping the decisions that shape your channel with you.
 |---|---|
 | **Your own Google sign-in** | You connect YouTube through a Google Cloud project you own. Requests go from your machine to Google; no third party ever holds access to your channel. |
 | **You stay the editor** | The pipeline stops for your approval at the brief, the script, the final title and thumbnail, and the release. |
-| **Private first** | Every upload starts private. Going public, scheduling and replying to comments each need your approval in the conversation. |
-| **Nothing to install** | One command-line tool, written against the Python standard library only. |
+| **Private first** | Every upload starts private. Going public, scheduling and replying to comments each need your approval, asked by the plugin itself so Claude cannot answer for you. |
+| **Native tools, nothing to install** | A built-in MCP server gives Claude named channelwright tools, written against the Python standard library only. |
 | **Nothing hosted** | No server and no account of its own, so there is nothing to shut down and nobody's usage is billed to anyone else. |
 
 ## What you can do
@@ -64,16 +64,18 @@ Claude while keeping the decisions that shape your channel with you.
 
 ## How it works
 
-Skills hold the judgement: what to ask, what to propose, when to stop. One small command-line tool,
-`cw.py`, holds the mechanics: the connect page, sign-in, resumable upload, narration, validation and image fitting. A separate
-cold reviewer judges titles and thumbnails without seeing the script, the way a viewer would.
+Skills hold the judgement: what to ask, what to propose, when to stop. A small MCP server that
+Claude starts automatically holds the mechanics as named tools: the connect page, sign-in,
+resumable upload, narration, validation and image fitting, with thumbnails previewed inline. The
+same code is also a `cw` command line, used as a fallback. A separate cold reviewer judges titles
+and thumbnails without seeing the script, the way a viewer would.
 
 ```mermaid
 flowchart LR
     U["You"] --> S["Skills<br/>channelwright · setup · new-video · thumbnail<br/>packaging · publish · promote · audit"]
     U -->|"keys and sign-in"| P["Connect page<br/>127.0.0.1 only"]
     P --> C
-    S -->|"runs"| C["cw.py<br/>Python standard library"]
+    S -->|"calls tools"| C["MCP server<br/>Python standard library"]
     S -->|"delegates"| R["Cold reviewer<br/>sees titles + thumbnails only"]
     C --> D["YouTube Data API"]
     C --> A["YouTube Analytics API"]
@@ -96,6 +98,9 @@ You need Python 3.11 or newer and a Google account that owns a YouTube channel.
 /plugin install channelwright --marketplace PouyanJay/channelwright
 ```
 
+Claude Code asks for an OpenAI and an ElevenLabs key during install. Both are optional; leave
+them empty and add them later on the connect page if you prefer.
+
 Then say **"use channelwright"**. The first time, a connect page opens in your browser: connect
 YouTube (about ten minutes once), and optionally an OpenAI key for thumbnail art and an
 ElevenLabs key for narration. A few clickable questions build your channel profile. After that,
@@ -104,8 +109,8 @@ options and the full requirements are in the [user guide](docs/guide.md).
 
 ## Safety
 
-- **Private first.** Uploads are private. Releasing or scheduling a video needs an explicit flag that the skills add only after you approve that exact release.
-- **Replies are approved one by one**, under the same rule.
+- **Private first.** Uploads are private. Releasing or scheduling a video shows you an approval prompt from the plugin itself, so Claude cannot approve on your behalf. Where prompts are not supported, the release needs an explicit flag that the skills add only after you approve in the conversation.
+- **Replies are approved one by one**, under the same rule, with the exact text in front of you.
 - **Two declarations are always yours.** "Made for kids" and "contains altered or synthetic content" must be set explicitly; the tool refuses to upload without them.
 - **There is no delete command.**
 - **Secrets stay out of the conversation.** Keys go into a local page served only to your own machine, are checked with the service, and are saved where only your user account can read them. They are never requested in chat, printed, or shown again.

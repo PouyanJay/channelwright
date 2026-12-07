@@ -31,6 +31,7 @@ section-order = ["future", "standard-library", "third-party", "test-support", "f
 [tool.ruff.lint.per-file-ignores]
 # The entry point must still run on old Pythons, to tell them they are too old.
 "plugins/channelwright/skills/cli/scripts/cw.py" = ["UP"]
+"plugins/channelwright/skills/cli/scripts/mcp_server.py" = ["UP"]
 
 # Development tools, pinned. CI and `make lint` read the ruff version from here.
 [dependency-groups]

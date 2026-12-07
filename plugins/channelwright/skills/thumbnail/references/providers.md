@@ -2,7 +2,7 @@
 
 Five ways to get the picture. They combine: AI art for the background, a designed layer for the words, a frame of the video for proof.
 
-`cw` means `python3 "${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py"`.
+Tool names are the channelwright MCP tools; the `cli` skill maps each to a `cw` command for sessions without them.
 
 ## 1. An image tool already in the session
 
@@ -10,18 +10,16 @@ If this session lists an image-generation tool or connector, use it with the art
 
 ## 2. GPT Image through the OpenAI API
 
-Available when `cw doctor` reports `ai_thumbnails: true`: an OpenAI key was saved on the connect page (`cw connect`) or `OPENAI_API_KEY` is set in the environment of the shell that runs `cw`.
+Available when `status` reports `ai_thumbnails: true`: an OpenAI key was entered when the plugin was installed, saved on the connect page (`connect_services`), or set as `OPENAI_API_KEY`.
 
-```
-cw image generate --prompt-file art-prompt.txt --out videos/<slug>/thumbnails/art --count 3
-```
+Call `generate_images` with the art prompt, `out_dir` set to `videos/<slug>/thumbnails/art`, and `count` 3.
 
-- Default model: `gpt-image-2.6-sunburst`. Override with `--model` or `CHANNELWRIGHT_IMAGE_MODEL`, for example `gpt-image-2.6-flare`.
-- Default size `1536x1024`, which `cw image fit` crops to 16:9. Default quality `medium`; use `--quality high` for the final pick and `low` for quick exploration.
+- Default model: `gpt-image-2.6-sunburst`. Override with `model` or `CHANNELWRIGHT_IMAGE_MODEL`, for example `gpt-image-2.6-flare`.
+- Default size `1536x1024`, which `fit_thumbnail` crops to 16:9. Default quality `medium`; use `high` for the final pick and `low` for quick exploration.
 - Each image is billed to the user's OpenAI account. Say how many images a command will create before running it, and keep exploration batches small.
 - OpenAI may require organisation verification before image models work on a new account. If the API answers with a verification error, relay it and switch to another source.
 
-Adding the key is the user's job: they paste it on the connect page (`cw connect`), which checks it with OpenAI and saves it where only their user account can read it, or they set `OPENAI_API_KEY` themselves. Never ask for the key in chat, never write it to a file yourself, never echo it.
+Adding the key is the user's job: they enter it when installing the plugin, or paste it on the connect page (`connect_services`), which checks it with OpenAI and saves it where only their user account can read it, or they set `OPENAI_API_KEY` themselves. Never ask for the key in chat, never write it to a file yourself, never echo it.
 
 A ChatGPT subscription does not include an API key. Users with a subscription and no key use the hand-off below.
 
@@ -29,9 +27,7 @@ A ChatGPT subscription does not include an API key. Users with a subscription an
 
 Compose the whole thumbnail as an SVG and render it locally. Best for diagrams, bold type, abstract shapes, and any channel with a graphic house style. It costs nothing and is exactly reproducible.
 
-```
-cw image render-svg thumb-a.svg thumb-a.png
-```
+Render it with `render_svg`, which shows the result inline.
 
 SVG rules that keep renders predictable:
 
@@ -59,15 +55,13 @@ Do not include any text, letters, numbers, logos, watermarks, or UI.
 Do not depict real, identifiable people.
 ```
 
-Then tell the user, in one short message: paste this into the image tool, download the result, and attach it here or drop it in the video's `thumbnails/` folder. When it arrives, continue with compose and fit. Do not operate the user's ChatGPT or other accounts for them to do this.
+Then tell the user, in one short message: paste this into the image tool, download the result, and attach it here or drop it in the video's `thumbnails/` folder. When it arrives, look at it with `show_image` and continue with compose and fit. Do not operate the user's ChatGPT or other accounts for them to do this.
 
 ## 5. Frame from the video
 
 For proof-style thumbnails: a real result, a real screen, a real moment.
 
-```
-cw image frame videos/<slug>/video.mp4 --at 00:03:12 videos/<slug>/thumbnails/art/frame.png
-```
+Call `extract_frame` with the video, a timestamp such as `00:03:12`, and `videos/<slug>/thumbnails/art/frame.png`. It shows the frame inline.
 
 Pick a frame with one clear subject and little motion blur. Crop tighter than feels natural, then add words with a designed layer.
 
@@ -85,9 +79,5 @@ Ask for three variations that differ in composition, not three near-duplicates.
 
 ## Finishing every source
 
-```
-cw image fit <final.png> videos/<slug>/thumbnails/thumb-a.png
-cw image sheet videos/<slug>/thumbnails/sheet.png thumb-a.png thumb-b.png thumb-c.png
-```
-
-`fit` crops to 16:9, resizes to 1280x720, and keeps the file under 2 MB, switching from PNG to JPEG when needed. Use the file name it reports. `sheet` needs Pillow; without it, view each thumbnail scaled down to about 170 px wide by any other means.
+1. `fit_thumbnail` from the final image to `videos/<slug>/thumbnails/thumb-a.png`. It crops to 16:9, resizes to 1280x720, and keeps the file under 2 MB, switching from PNG to JPEG when needed. Use the file name it reports.
+2. `preview_sheet` with all the thumbnails, saved as `videos/<slug>/thumbnails/sheet.png`. It needs Pillow; without it, look at each thumbnail with `show_image` and judge it as if it were about 170 px wide.

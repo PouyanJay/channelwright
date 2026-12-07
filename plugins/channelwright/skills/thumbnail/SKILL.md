@@ -1,13 +1,13 @@
 ---
 name: thumbnail
-description: Designs and produces YouTube thumbnails. Use when the user asks to "make a thumbnail", "generate the thumbnail image", "design the video cover", "thumbnail options", or when a channelwright video reaches the thumbnail stage. Picks the lowest-friction image source available (an image tool in the session, GPT Image through an OpenAI API key, a hand-off prompt for ChatGPT or any other image tool, a designed SVG, or a frame from the video), then fits the result to YouTube's spec and checks it at feed size.
+description: Designs and produces YouTube thumbnails. Use when the user asks to "make a thumbnail", "generate the thumbnail image", "design the video cover", "thumbnail options", or when a channelwright video reaches the thumbnail stage. Picks the lowest-friction image source available (an image tool in the session, GPT Image through an OpenAI API key, a hand-off prompt for ChatGPT or any other image tool, a designed SVG, or a frame from the video), then fits the result to YouTube's spec and checks it at feed size, with previews shown inline.
 ---
 
 # Thumbnails
 
 A thumbnail has one job: make the right viewer stop, at the size of a postage stamp, next to nine others. Decide the idea first and the pixels second.
 
-`cw` means `python3 "${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py"` (see the `cli` skill).
+Every action goes through the channelwright tools from the plugin's MCP server, named in backticks below, such as `status` or `upload_video`. If those tools are not available in this session, use the command-line fallback in the `cli` skill, which maps each tool to a `cw` command.
 
 ## 1. Inputs
 
@@ -28,7 +28,7 @@ Read `references/design-rules.md` first. Show the three concepts and let the use
 
 ## 3. Choose the image source
 
-Run `cw doctor` and take the first of these that is available. This order is by least effort for the user. Tell them which one is in use and that the others exist.
+Call `status` and take the first of these that is available. This order is by least effort for the user. Tell them which one is in use and that the others exist.
 
 | Order | Source | Available when | User effort |
 |---|---|---|---|
@@ -40,21 +40,21 @@ Run `cw doctor` and take the first of these that is available. This order is by 
 
 When nothing generative is set up, do not stall: make the designed version now (3) and offer the hand-off prompt (4) alongside it for concepts that need photographic or painterly art. `references/providers.md` has the commands, the prompt templates, and how to combine sources.
 
-If the user asks for a specific source, use it. If they ask for one that is not set up, say what it needs in one sentence, offer to open the connect page (`cw connect`) to add it, and otherwise use the nearest available one.
+If the user asks for a specific source, use it. If they ask for one that is not set up, say what it needs in one sentence, offer to open the connect page (`connect_services`) to add it, and otherwise use the nearest available one.
 
 ## 4. Produce
 
 For each chosen concept:
 
 1. Get the art from the source. Ask AI sources for art with **no text**; exact words are added in the next step so they stay sharp and on-brand.
-2. Compose words and accents as an SVG over the art and render it: `cw image render-svg <in.svg> <out.png>`. Skip this when the concept has no words.
-3. Fit to spec: `cw image fit <in> <out.png>` gives 1280x720 under 2 MB.
+2. Compose words and accents as an SVG over the art and render it with `render_svg`. Skip this when the concept has no words.
+3. Fit to spec with `fit_thumbnail`: 1280x720 under 2 MB. Both tools show the result inline, so look at it.
 
 Save into `videos/<slug>/thumbnails/` as `thumb-a.png`, `thumb-b.png`, `thumb-c.png`, keeping source art beside them.
 
 ## 5. Check at feed size
 
-Run `cw image sheet <sheet.png> thumb-a.png thumb-b.png thumb-c.png` and look at the sheet. For each thumbnail, at the small size, on both backgrounds:
+Call `preview_sheet` with the three thumbnails and look at the sheet it shows inline. For each thumbnail, at the small size, on both backgrounds:
 
 - Can the subject be named in one second?
 - Can every word be read? If not, cut words or enlarge them.

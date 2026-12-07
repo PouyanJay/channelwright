@@ -21,18 +21,9 @@ Not signed in? The audit can still run on what the owner pastes or attaches, and
 
 For the owner's channel and each reference channel:
 
-```
-cw channel --handle @<handle>
-cw videos list --handle @<handle> --max 50
-```
+call `get_channel` and `list_videos` (with `max` 50) using the channel's `handle`; leave out the handle for the owner's own. For the owner only, when available, call `analytics_report` three times with `days` 90: reports `channel`, `videos` and `traffic`.
 
-(omit `--handle` for the owner's own). For the owner only, when available:
-
-```
-cw analytics channel --days 90
-cw analytics videos --days 90
-cw analytics traffic --days 90
-```
+These are channelwright tools. Without them, the `cli` skill has the command-line fallback.
 
 Fifty videos per channel costs about three quota units, so five channels is well within a day's allowance.
 
@@ -63,7 +54,7 @@ Lead with numbers drawn from the data and show the comparison plainly. Charts he
 Offer to start on the top fixes, each through the skill that owns it and each with its own approval:
 
 - Titles and thumbnails of specific videos: `packaging` and `thumbnail`, applied with `publish`
-- Playlists and series: `cw playlists create` and `cw playlists add`
+- Playlists and series: `create_playlist` and `add_to_playlist`
 - A written look for the channel: update the profile's Look section
 - Channel page items (banner, featured video, sections, About text): draft the text and specification here; the owner applies them in Studio
 

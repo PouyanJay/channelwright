@@ -12,15 +12,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
-import shutil
 import sys
 from pathlib import Path
 
 from . import (
     __version__,
+    actions,
     analytics,
-    config,
     connect,
     images,
     keys,
@@ -34,36 +32,9 @@ EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_AUTH, EXIT_API, EXIT_MISSING, EXIT_NETWO
     range(8)
 )
 
-_QUOTA_HINT = (
-    "The Google Cloud project's daily YouTube API quota is used up. "
-    "It resets at midnight Pacific time."
-)
-_SCOPE_HINT = (
-    "This sign-in does not include that permission. "
-    "Run `auth login --scopes full` in the browser flow."
-)
-_API_HINT = "Enable 'YouTube Data API v3' and 'YouTube Analytics API' in your Google Cloud project."
-
-_HINTS = {
-    "quotaExceeded": _QUOTA_HINT,
-    "dailyLimitExceeded": _QUOTA_HINT,
-    "uploadLimitExceeded": (
-        "YouTube's upload limit for this channel was reached. Try again in about 24 hours."
-    ),
-    "insufficientPermissions": _SCOPE_HINT,
-    "ACCESS_TOKEN_SCOPE_INSUFFICIENT": _SCOPE_HINT,
-    "accessNotConfigured": _API_HINT,
-    "SERVICE_DISABLED": _API_HINT,
-    "youtubeSignupRequired": (
-        "This Google account has no YouTube channel yet. "
-        "Create one at youtube.com, then sign in again."
-    ),
-    "commentsDisabled": "Comments are turned off for that video.",
-    "invalid_client": (
-        "Google does not recognise the OAuth client file. "
-        "Download it again from Google Cloud Console."
-    ),
-}
+_HINTS = actions.HINTS
+_PUBLIC_FLAG = " Add --allow-public only after they approve it in the conversation."
+_REPLY_FLAG = " Add --confirm only after they approve it in the conversation."
 
 
 def _emit(result) -> None:
@@ -83,20 +54,9 @@ def _read_json(path: str) -> dict:
     return data
 
 
-def _existing(path: str, label: str) -> Path:
-    target = Path(path).expanduser()
-    if not target.is_file():
-        raise youtube.ValidationError(f"{label} not found: {target}")
-    return target
-
-
 def _require_public_approval(meta: dict, allowed: bool) -> None:
-    if youtube.goes_public(meta) and not allowed:
-        raise youtube.ValidationError(
-            "This would make the video public now or on a schedule. Upload or keep it private, "
-            "show the channel owner exactly what will go live, and add --allow-public only "
-            "after they approve it in the conversation."
-        )
+    if actions.goes_public(meta) and not allowed:
+        raise youtube.ValidationError(actions.PUBLIC_REFUSAL + _PUBLIC_FLAG)
 
 
 # --------------------------------------------------------------------------
@@ -105,57 +65,15 @@ def _require_public_approval(meta: dict, allowed: bool) -> None:
 
 
 def cmd_doctor(args) -> int:
-    auth = oauth.status()
-    scopes = set(auth.get("scopes", []))
-    renderer = next(
-        (name for name in ("rsvg-convert", "inkscape", "magick") if shutil.which(name)), None
-    )
-    pillow = images._pillow() is not None
-    ffmpeg = bool(shutil.which("ffmpeg"))
-    key_status = keys.status()
-    openai_key = key_status["openai"]["set"]
-    voice_key = key_status["elevenlabs"]["set"]
-    settings = config.load_settings()
-    manage = bool(scopes & {"youtube.force-ssl", "youtube"})
-    _emit(
-        {
-            "version": __version__,
-            "python": platform.python_version(),
-            "platform": platform.system(),
-            "auth": auth,
-            "keys": key_status,
-            "settings": settings,
-            "onboarded": bool(settings.get("onboarded")),
-            "tools": {
-                "pillow": pillow,
-                "ffmpeg": ffmpeg,
-                "ffprobe": bool(shutil.which("ffprobe")),
-                "svg_renderer": renderer,
-                "openai_key_set": openai_key,
-                "elevenlabs_key_set": voice_key,
-            },
-            "ready": {
-                "publish": auth["signed_in"] and manage,
-                "comments_and_captions": "youtube.force-ssl" in scopes,
-                "analytics": "yt-analytics.readonly" in scopes,
-                "read_public_channels": auth["signed_in"],
-                "ai_thumbnails": openai_key,
-                "ai_narration": voice_key,
-                "narration_voice_chosen": bool(settings.get("voice")),
-                "designed_thumbnails": bool(renderer),
-                "fit_thumbnails": pillow or ffmpeg,
-            },
-        }
-    )
+    _emit(actions.status())
     return EXIT_OK
 
 
 def cmd_config(args) -> int:
     if args.action == "set":
-        _emit(config.set_setting(args.key, args.value))
+        _emit(actions.set_setting(args.key, args.value))
     else:
-        settings = config.load_settings()
-        _emit(settings if not args.key else {args.key: settings.get(args.key)})
+        _emit(actions.get_settings(args.key))
     return EXIT_OK
 
 
@@ -209,149 +127,74 @@ def cmd_connect(args) -> int:
 
 
 def cmd_disconnect(args) -> int:
-    if args.service == "youtube":
-        _emit(oauth.logout(revoke=True))
-    else:
-        _emit({"service": args.service, "removed": keys.remove(args.service), **keys.status()})
+    _emit(actions.disconnect(args.service))
     return EXIT_OK
 
 
 def cmd_voice(args) -> int:
     if args.action == "list":
-        _emit(voice.list_voices(search=args.search, limit=args.max))
+        _emit(actions.list_voices(search=args.search, limit=args.max))
         return EXIT_OK
-    text = _existing(args.text_file, "Narration file").read_text(encoding="utf-8")
+    text = actions.existing(args.text_file, "Narration file").read_text(encoding="utf-8")
     _emit(
-        voice.generate(
-            text,
-            Path(args.out).expanduser(),
-            voice_id=args.voice,
-            model=args.model,
-            output_format=args.format,
+        actions.narrate(
+            text, args.out, voice_id=args.voice, model=args.model, output_format=args.format
         )
     )
     return EXIT_OK
 
 
 def cmd_channel(args) -> int:
-    _emit(youtube.get_channel(handle=args.handle, channel_id=args.id))
+    _emit(actions.channel(handle=args.handle, channel_id=args.id))
     return EXIT_OK
 
 
 def cmd_videos(args) -> int:
     if args.action == "get":
-        _emit(youtube.get_videos(args.ids, full=True))
-        return EXIT_OK
-    channel = youtube.get_channel(handle=args.handle, channel_id=args.id)
-    if not channel.get("uploadsPlaylist"):
-        raise transport.ApiError(404, "That channel has no uploads playlist.", "playlistNotFound")
-    videos = youtube.list_videos(channel["uploadsPlaylist"], limit=args.max)
-    _emit(
-        {
-            "channel": {
-                key: channel[key] for key in ("id", "title", "handle", "subscribers", "videoCount")
-            },
-            "videos": videos,
-        }
-    )
+        _emit(actions.get_videos(args.ids))
+    else:
+        _emit(actions.list_videos(handle=args.handle, channel_id=args.id, limit=args.max))
     return EXIT_OK
 
 
 def cmd_upload(args) -> int:
-    video = _existing(args.file, "Video file")
-    meta = youtube.validate_meta(_read_json(args.meta), require_declarations=True)
+    meta = actions.check_upload(_read_json(args.meta))
     _require_public_approval(meta, args.allow_public)
-    thumbnail = _existing(args.thumbnail, "Thumbnail") if args.thumbnail else None
-    captions = _existing(args.captions, "Captions file") if args.captions else None
-    if thumbnail and thumbnail.stat().st_size > youtube.MAX_THUMBNAIL_BYTES:
-        raise youtube.ValidationError("The thumbnail is over 2 MB. Run `image fit` on it first.")
-    if captions and not args.captions_language:
+    if args.captions and not args.captions_language:
         raise youtube.ValidationError("--captions needs --captions-language, for example en.")
-
-    plan = {
-        "file": str(video),
-        "bytes": video.stat().st_size,
-        "resource": youtube.build_resource(meta),
-        "notifySubscribers": meta.get("notifySubscribers", True),
-        "then": [
-            step
-            for step, wanted in (
-                ("thumbnail", thumbnail),
-                ("captions", captions),
-                ("playlist", args.playlist),
-            )
-            if wanted
-        ],
-    }
-    if args.dry_run:
-        _emit({"dry_run": True, "plan": plan})
-        return EXIT_OK
-
-    created = youtube.upload_video(
-        video, meta, chunk_size=args.chunk_mb * 1024 * 1024, progress=youtube.print_progress
+    result = actions.upload(
+        args.file,
+        meta,
+        approved=args.allow_public,
+        thumbnail=args.thumbnail,
+        captions=args.captions,
+        captions_language=args.captions_language,
+        playlist=args.playlist,
+        dry_run=args.dry_run,
+        chunk_mb=args.chunk_mb,
+        progress=youtube.print_progress,
     )
-    video_id = created.get("id")
-    result = {
-        "videoId": video_id,
-        "url": f"https://www.youtube.com/watch?v={video_id}",
-        "studioUrl": f"https://studio.youtube.com/video/{video_id}/edit",
-        "privacyStatus": created.get("status", {}).get("privacyStatus"),
-        "publishAt": created.get("status", {}).get("publishAt"),
-        "followups": [],
-    }
-    followups = (
-        ("thumbnail", thumbnail, lambda: youtube.set_thumbnail(video_id, thumbnail)),
-        (
-            "captions",
-            captions,
-            lambda: youtube.upload_captions(video_id, captions, args.captions_language),
-        ),
-        ("playlist", args.playlist, lambda: youtube.add_to_playlist(args.playlist, video_id)),
-    )
-    failed = False
-    for name, wanted, action in followups:
-        if not wanted:
-            continue
-        try:
-            action()
-            result["followups"].append({"step": name, "ok": True})
-        except (transport.ApiError, transport.TransportError, youtube.ValidationError) as exc:
-            failed = True
-            entry = {"step": name, "ok": False, "error": str(exc)}
-            hint = _HINTS.get(getattr(exc, "reason", ""))
-            if name == "thumbnail" and getattr(exc, "status", None) == 403 and not hint:
-                hint = "Custom thumbnails need a phone-verified channel: https://www.youtube.com/verify"
-            if hint:
-                entry["hint"] = hint
-            result["followups"].append(entry)
+    partial = result.pop("partial", False)
     _emit(result)
-    return EXIT_PARTIAL if failed else EXIT_OK
+    return EXIT_PARTIAL if partial else EXIT_OK
 
 
 def cmd_update(args) -> int:
-    changes = youtube.validate_meta(_read_json(args.meta), require_declarations=False)
-    changes.pop("notifySubscribers", None)
+    changes = actions.check_update(_read_json(args.meta))
     _require_public_approval(changes, args.allow_public)
-    if args.dry_run:
-        _emit({"dry_run": True, "videoId": args.video_id, "changes": changes})
-        return EXIT_OK
-    _emit(youtube.update_video(args.video_id, changes))
+    _emit(actions.update(args.video_id, changes, approved=args.allow_public, dry_run=args.dry_run))
     return EXIT_OK
 
 
 def cmd_thumbnail(args) -> int:
-    _emit(youtube.set_thumbnail(args.video_id, _existing(args.file, "Thumbnail")))
+    _emit(actions.set_thumbnail(args.video_id, args.file))
     return EXIT_OK
 
 
 def cmd_captions(args) -> int:
     _emit(
-        youtube.upload_captions(
-            args.video_id,
-            _existing(args.file, "Captions file"),
-            args.language,
-            name=args.name,
-            draft=args.draft,
+        actions.upload_captions(
+            args.video_id, args.file, args.language, name=args.name, draft=args.draft
         )
     )
     return EXIT_OK
@@ -359,60 +202,53 @@ def cmd_captions(args) -> int:
 
 def cmd_playlists(args) -> int:
     if args.action == "list":
-        _emit(youtube.list_playlists(limit=args.max))
+        _emit(actions.list_playlists(limit=args.max))
     elif args.action == "create":
-        _emit(youtube.create_playlist(args.title, args.description, args.privacy))
+        _emit(actions.create_playlist(args.title, args.description, args.privacy))
     else:
-        _emit(youtube.add_to_playlist(args.playlist_id, args.video_id))
+        _emit(actions.add_to_playlist(args.playlist_id, args.video_id))
     return EXIT_OK
 
 
 def cmd_comments(args) -> int:
     if args.action == "list":
-        channel_id = None if args.video else youtube.get_channel()["id"]
-        _emit(
-            youtube.list_comments(
-                video_id=args.video, channel_id=channel_id, limit=args.max, order=args.order
-            )
-        )
+        _emit(actions.list_comments(video_id=args.video, limit=args.max, order=args.order))
         return EXIT_OK
     if args.text_file:
-        text = _existing(args.text_file, "Reply text file").read_text(encoding="utf-8")
+        text = actions.existing(args.text_file, "Reply text file").read_text(encoding="utf-8")
     else:
         text = args.text or ""
     if not args.confirm:
-        raise youtube.ValidationError(
-            "A reply is posted publicly as the channel. Show the channel owner the exact text "
-            "and add --confirm only after they approve it in the conversation."
-        )
-    _emit(youtube.reply_to_comment(args.comment_id, text))
+        raise youtube.ValidationError(actions.REPLY_REFUSAL + _REPLY_FLAG)
+    _emit(actions.reply(args.comment_id, text, approved=True))
     return EXIT_OK
 
 
 def cmd_analytics(args) -> int:
-    if args.start and args.end:
-        start, end = args.start, args.end
-    else:
-        start, end = analytics.window(args.days, args.end)
-    if args.metrics:
-        filters = args.filters or (f"video=={args.video}" if args.video else None)
-        _emit(
-            analytics.report(
-                start, end, args.metrics, args.dimensions, filters, args.sort, args.max
-            )
+    _emit(
+        actions.analytics_report(
+            preset=args.preset,
+            days=args.days,
+            start=args.start,
+            end=args.end,
+            video_id=args.video,
+            limit=args.max,
+            metrics=args.metrics,
+            dimensions=args.dimensions,
+            filters=args.filters,
+            sort=args.sort,
         )
-    else:
-        _emit(analytics.preset(args.preset, start, end, video_id=args.video, max_results=args.max))
+    )
     return EXIT_OK
 
 
 def cmd_image(args) -> int:
     if args.action == "generate":
-        prompt = _existing(args.prompt_file, "Prompt file").read_text(encoding="utf-8")
+        prompt = actions.existing(args.prompt_file, "Prompt file").read_text(encoding="utf-8")
         _emit(
-            images.generate(
+            actions.generate_images(
                 prompt,
-                Path(args.out).expanduser(),
+                args.out,
                 count=args.count,
                 model=args.model,
                 size=args.size,
@@ -421,26 +257,13 @@ def cmd_image(args) -> int:
             )
         )
     elif args.action == "fit":
-        _emit(images.fit(_existing(args.source, "Image"), Path(args.destination).expanduser()))
+        _emit(actions.fit_image(args.source, args.destination))
     elif args.action == "sheet":
-        _emit(
-            images.contact_sheet(
-                [_existing(item, "Image") for item in args.sources],
-                Path(args.destination).expanduser(),
-            )
-        )
+        _emit(actions.contact_sheet(args.destination, args.sources))
     elif args.action == "render-svg":
-        _emit(
-            images.render_svg(
-                _existing(args.source, "SVG file"), Path(args.destination).expanduser()
-            )
-        )
+        _emit(actions.render_svg(args.source, args.destination))
     else:
-        _emit(
-            images.frame(
-                _existing(args.video, "Video file"), args.at, Path(args.destination).expanduser()
-            )
-        )
+        _emit(actions.extract_frame(args.video, args.at, args.destination))
     return EXIT_OK
 
 

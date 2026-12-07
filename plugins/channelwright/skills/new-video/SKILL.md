@@ -12,12 +12,12 @@ prompt → intake ▸ brief ▸ script ▸ narration → production → thumbnai
                         ▸ = the user approves before the next stage starts
 ```
 
-`cw` means `python3 "${CLAUDE_SKILL_DIR}/../cli/scripts/cw.py"` (see the `cli` skill).
+Every action goes through the channelwright tools from the plugin's MCP server, named in backticks below, such as `status` or `upload_video`. If those tools are not available in this session, use the command-line fallback in the `cli` skill, which maps each tool to a `cw` command.
 
 ## Before starting
 
-1. Run `cw doctor`. If `onboarded` is false, run the `setup` skill first unless the user declines, then come back here with their request intact. If they decline, carry on: stages that need a missing service say so when they get there.
-2. Find the workspace: `cw config get workspace`. Read `channelwright/profile.md` there. Without a profile, intake asks about the viewer and tone as well.
+1. Call `status`. If `onboarded` is false, run the `setup` skill first unless the user declines, then come back here with their request intact. If they decline, carry on: stages that need a missing service say so when they get there.
+2. Find the workspace with `settings` (key `workspace`). Read `channelwright/profile.md` there. Without a profile, intake asks about the viewer and tone as well.
 3. Create `videos/<YYYY-MM-DD>-<slug>/` and keep a `status.md` in it: one line per stage with done, waiting on the user, or not started, plus the decisions made. Update it at every gate. If a folder for this video already exists, read `status.md` and resume from the first unfinished stage instead of starting over.
 
 ## Stage 1: Intake ▸
@@ -46,8 +46,8 @@ Gate: the user approves the script. This is the cheapest place to change the vid
 
 Skip when the card says no narration. Otherwise:
 
-- **AI voice** and `ready.ai_narration` is true: write the narration text from the approved script (spoken words only, no stage directions or timestamps) to `narration.txt`, say how many characters it is (ElevenLabs bills per character), then run `cw voice generate --text-file narration.txt --out narration.mp3`, adding `--voice <id>` when the card names a voice other than the saved one. Report the length it produced against the target runtime.
-- **AI voice** but no ElevenLabs key: offer to connect it now (`cw connect`) or continue with `narration.txt` for the user to voice elsewhere.
+- **AI voice** and `ready.ai_narration` is true: write the narration text from the approved script (spoken words only, no stage directions or timestamps) to `narration.txt`, say how many characters it is (ElevenLabs bills per character), then call `generate_narration` with that text and `out` set to `narration.mp3` in the video folder, adding `voice_id` when the card names a voice other than the saved one. Report the length it produced against the target runtime.
+- **AI voice** but no ElevenLabs key: offer to connect it now (`connect_services`) or continue with `narration.txt` for the user to voice elsewhere.
 - **User's own voice**: deliver `narration.txt` formatted for reading aloud, one paragraph per section with the target time, and continue when they bring the recording back.
 
 ## Stage 5: Production

@@ -1,8 +1,8 @@
 {
   "name": "channelwright",
   "displayName": "Channelwright",
-  "version": "0.2.0",
-  "description": "Run a YouTube channel from a conversation: guided setup, brief, script, AI narration, video hand-off, thumbnail, title and description, upload with every setting, promotion, and channel audits. Uses your own Google sign-in, so no third party holds access to your channel.",
+  "version": "0.3.0",
+  "description": "Run a YouTube channel from a conversation, with native tools: guided setup, brief, script, AI narration, video hand-off, thumbnails with inline previews, title and description, upload with every setting, owner-approved release, promotion, and channel audits. Uses your own Google sign-in, so no third party holds access to your channel.",
   "author": {
     "name": "Pouyan Jahangiri",
     "url": "https://github.com/PouyanJay"
@@ -10,5 +10,41 @@
   "homepage": "https://github.com/PouyanJay/channelwright",
   "repository": "https://github.com/PouyanJay/channelwright",
   "license": "MIT",
-  "keywords": ["youtube", "video", "thumbnail", "narration", "creator", "publishing", "analytics"]
+  "keywords": [
+    "youtube",
+    "video",
+    "thumbnail",
+    "narration",
+    "creator",
+    "publishing",
+    "analytics"
+  ],
+  "userConfig": {
+    "openai_api_key": {
+      "type": "string",
+      "title": "OpenAI API key (optional)",
+      "description": "For AI thumbnail art. Leave empty to skip, or add it later on the connect page.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "elevenlabs_api_key": {
+      "type": "string",
+      "title": "ElevenLabs API key (optional)",
+      "description": "For AI narration. Leave empty to skip, or add it later on the connect page.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    }
+  },
+  "network": {
+    "hosts": [
+      "www.googleapis.com",
+      "youtubeanalytics.googleapis.com",
+      "oauth2.googleapis.com",
+      "accounts.google.com",
+      "api.openai.com",
+      "api.elevenlabs.io"
+    ]
+  }
 }

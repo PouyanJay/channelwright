@@ -194,10 +194,40 @@ class DocsMatchCode(unittest.TestCase):
     def test_safety_flags_are_documented_where_they_are_used(self):
         publish = (PLUGIN / "skills/publish/SKILL.md").read_text()
         promote = (PLUGIN / "skills/promote/SKILL.md").read_text()
-        self.assertIn("--allow-public", publish)
-        self.assertIn("in this conversation", publish)
-        self.assertIn("--confirm", promote)
-        self.assertIn("in this conversation", promote)
+        cli_skill = (PLUGIN / "skills/cli/SKILL.md").read_text()
+        for text in (publish, promote, cli_skill):
+            self.assertIn("owner_approved", text)
+            self.assertIn("in this conversation", text)
+        self.assertIn("--allow-public", cli_skill)
+        self.assertIn("--confirm", cli_skill)
+
+    def test_every_mcp_tool_is_documented_with_its_fallback(self):
+        from channelwright import server
+
+        text = (PLUGIN / "skills/cli/SKILL.md").read_text()
+        rows = dict(re.findall(r"^\| `([a-z_]+)` \|.*?\| (`cw [^`]+`|\(none\)) \|$", text, re.M))
+        self.assertEqual(set(rows), set(server.TOOLS_BY_NAME))
+        for tool, fallback in rows.items():
+            if fallback == "(none)":
+                continue
+            with self.subTest(tool=tool):
+                command, *rest = fallback.strip("`").split()[1:]
+                self.assertIn(command, self.commands)
+                if rest and self.commands[command] is not None:
+                    self.assertIn(rest[0], self.commands[command])
+
+    def test_skills_name_only_real_tools(self):
+        from channelwright import server
+
+        names = set(server.TOOLS_BY_NAME)
+        tool_like = re.compile(
+            r"`((?:get|list|upload|update|set|create|add|reply|generate|"
+            r"fit|preview|render|extract|show|connect|analytics)_[a-z_]+)`"
+        )
+        for path in PLUGIN.rglob("*.md"):
+            for name in tool_like.findall(path.read_text(encoding="utf-8")):
+                with self.subTest(file=path.name, tool=name):
+                    self.assertIn(name, names)
 
 
 class NoCredentials(unittest.TestCase):
