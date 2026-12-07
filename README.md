@@ -87,25 +87,36 @@ The design decisions and their reasons are in [docs/architecture.md](docs/archit
 
 ## Quick start
 
-You need Python 3.11 or newer and a Google account that owns a YouTube channel.
+You need Python 3.11 or newer and a Google account that owns a YouTube channel. Install it where
+Claude runs **on your own computer**: a local session in the Claude desktop app's Code tab, or
+`claude` in a terminal. Not a cloud session: its workspace is temporary and cannot show you the
+connect page.
 
-**In the Claude app (web or desktop):** Customize, Plugins, Add, Add marketplace, and paste
-`https://github.com/PouyanJay/channelwright`.
-
-**In Claude Code:**
+**1. Install.** In Claude Code in a terminal:
 
 ```
 /plugin install channelwright --marketplace PouyanJay/channelwright
 ```
 
+In the desktop app's Code tab, type each of these in the message box with `!` in front, so they
+run on your computer:
+
+```
+claude plugin marketplace add PouyanJay/channelwright
+claude plugin install channelwright@channelwright
+```
+
 Claude Code asks for an OpenAI and an ElevenLabs key during install. Both are optional; leave
 them empty and add them later on the connect page if you prefer.
 
-Then say **"use channelwright"**. The first time, a connect page opens in your browser: connect
-YouTube (about ten minutes once), and optionally an OpenAI key for thumbnail art and an
-ElevenLabs key for narration. A few clickable questions build your channel profile. After that,
-describe the video you want; channelwright asks only what your prompt left open. Other install
-options and the full requirements are in the [user guide](docs/guide.md).
+**2. Start a new session** so the plugin's tools load.
+
+**3. Say "set up channelwright".** A connect page opens in your browser: connect YouTube (about
+ten minutes once), and optionally an OpenAI key for thumbnail art and an ElevenLabs key for
+narration. A few clickable questions build your channel profile.
+
+**4. Describe the video you want.** Channelwright asks only what your prompt left open. Other
+install options, and where it does and does not run, are in the [user guide](docs/guide.md).
 
 ## Safety
 

@@ -101,7 +101,7 @@ The command line approves releases with flags instead of prompts: `--allow-publi
 
 Exit codes: 0 success; 2 refused locally (bad input, or a missing approval flag); 3 sign-in problem or a refused key; 4 the service returned an error; 5 a key or optional program is missing; 6 network failure; 7 the video uploaded but a follow-up step failed (retry only that step).
 
-**Where to run it.** In the shell that holds the user's YouTube sign-in, preferably their own computer. A sign-in made in a cloud session lasts only as long as that session's workspace. Move the video to where the sign-in is, never the sign-in to where the video is.
+**Where to run it.** In the shell that holds the user's YouTube sign-in, preferably their own computer. A sign-in made in a cloud session lasts only as long as that session's workspace; `status` reports `cloud_session` true there, and `connect_services` refuses with an explanation. Move the video to where the sign-in is, never the sign-in to where the video is.
 
 ## Quota
 

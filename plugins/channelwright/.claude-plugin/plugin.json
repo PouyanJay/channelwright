@@ -1,7 +1,7 @@
 {
   "name": "channelwright",
   "displayName": "Channelwright",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Run a YouTube channel from a conversation, with native tools: guided setup, brief, script, AI narration, video hand-off, thumbnails with inline previews, title and description, upload with every setting, owner-approved release, promotion, and channel audits. Uses your own Google sign-in, so no third party holds access to your channel.",
   "author": {
     "name": "Pouyan Jahangiri",

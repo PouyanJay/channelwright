@@ -20,6 +20,8 @@ Speak in plain language. Do not show paths, JSON, or command output unless the u
 
 Call `status`. If the channelwright tools are missing, or `status` says channelwright needs a newer Python, stop and help the user install one before anything else: on a Mac, `brew install python` if they have Homebrew, otherwise the installer from python.org; on Windows, the installer from python.org, which also installs the `py` launcher; on Linux, their package manager. They run the installer themselves, then restart Claude so the plugin's server starts with it, and call `status` again.
 
+If `cloud_session` is true, stop here. Tell the user, from `warning`, that setup has to happen in a local session on their computer: a cloud workspace cannot show them the connect page, and anything saved there disappears when it ends. Tell them how: open the Claude desktop app's Code tab (or `claude` in a terminal) on their computer, run `/plugin install channelwright --marketplace PouyanJay/channelwright` if it is not installed there, start a new session, and say "set up channelwright". Use the command-line flows below only if they insist on continuing here, and say what will be lost.
+
 Note what is already connected, and skip what is done. If setup ran before (`onboarded` is true), ask what they want to change instead of starting over.
 
 ## 1. Connect services
@@ -40,7 +42,7 @@ When it finishes, read the result: what is connected, the channel name, and `cha
 
 Once YouTube is connected, tell them one thing plainly so it is not a surprise later: Google keeps videos uploaded from their own new Google Cloud project private until Google audits that project. Uploads, thumbnails, captions, playlists, comments and analytics all work. Going public needs either the audit or a final upload from YouTube Studio. `references/google-cloud-setup.md` ("Uploads stay private until Google audits the project") has the options.
 
-If the session cannot open a browser on the user's computer (for example a cloud session not linked to it), fall back to the command-line flows in `references/google-cloud-setup.md`, and tell the user to set `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` in their own environment. Never ask for any key, secret or code in the chat.
+If the session cannot open a browser on the user's computer and the user has chosen to continue anyway, fall back to the command-line flows in `references/google-cloud-setup.md`, and tell the user to set `OPENAI_API_KEY` and `ELEVENLABS_API_KEY` in their own environment. Never ask for any key, secret or code in the chat.
 
 ## 2. Choose the narration voice
 

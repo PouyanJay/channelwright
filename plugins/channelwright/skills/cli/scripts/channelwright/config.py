@@ -35,6 +35,15 @@ def is_loopback(url: str) -> bool:
     return (urlparse(url).hostname or "") in _LOOPBACK
 
 
+def cloud_session() -> bool:
+    """True inside a Claude Code cloud session, whose VM sets CLAUDE_CODE_REMOTE=true.
+
+    A cloud workspace is temporary and the user's browser cannot reach its loopback
+    address, so the connect page and saved sign-ins do not work there.
+    """
+    return os.environ.get("CLAUDE_CODE_REMOTE", "").lower() == "true"
+
+
 def endpoint(name: str) -> str:
     """Return the base URL for a Google endpoint."""
     default = _ENDPOINTS[name]

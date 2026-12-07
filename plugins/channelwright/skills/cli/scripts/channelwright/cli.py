@@ -19,6 +19,7 @@ from . import (
     __version__,
     actions,
     analytics,
+    config,
     connect,
     images,
     keys,
@@ -114,6 +115,8 @@ def cmd_auth(args) -> int:
 
 
 def cmd_connect(args) -> int:
+    if config.cloud_session():
+        return _fail(EXIT_REFUSED, "refused", actions.CLOUD_SESSION_NOTE)
     board = connect.Dashboard(scope_set=args.scopes, port=args.port)
     if args.no_browser:
         print("Open this address in a browser on this machine:", file=sys.stderr)

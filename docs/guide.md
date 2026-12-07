@@ -4,25 +4,29 @@ Everything about running channelwright that does not fit on the front page: inst
 
 ## Install
 
-**Claude app (web or desktop).** Customize, Plugins, Add, then either:
+Install channelwright where Claude runs **on your own computer**: a local session in the Claude desktop app's Code tab, or `claude` in a terminal. Your YouTube sign-in and keys are saved on that computer, and the connect page opens in your browser there.
 
-- *Add marketplace* and paste `https://github.com/PouyanJay/channelwright`, or
-- *Upload plugin* with `channelwright.zip` from the [Releases page](https://github.com/PouyanJay/channelwright/releases).
+1. **Install the plugin.** In Claude Code in a terminal, type:
 
-**Claude Code.**
+   ```
+   /plugin install channelwright --marketplace PouyanJay/channelwright
+   ```
 
-```
-/plugin install channelwright --marketplace PouyanJay/channelwright
-```
+   In the desktop app's Code tab, or on Claude Code older than 2.1.275, run these two commands instead. In the desktop app's message box, put `!` in front of each so it runs on your computer.
 
-On Claude Code older than 2.1.275, use two steps instead:
+   ```
+   claude plugin marketplace add PouyanJay/channelwright
+   claude plugin install channelwright@channelwright
+   ```
 
-```
-/plugin marketplace add PouyanJay/channelwright
-/plugin install channelwright@channelwright
-```
+2. **Skip or fill in the keys.** Claude Code asks for optional OpenAI and ElevenLabs keys; you can leave them empty and add them on the connect page later.
+3. **Start a new session** so the plugin's tools load, then say "set up channelwright".
 
-Claude Code asks for optional OpenAI and ElevenLabs keys during install; you can leave them empty. Then say "use channelwright". In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:channelwright` or `/channelwright:new-video`.
+The skills are also slash commands, for example `/channelwright:setup` or `/channelwright:new-video`.
+
+**Not in a cloud session.** A cloud session (Claude Code on the web, or a session the app runs in the cloud) works in a temporary workspace: the connect page cannot reach your browser, and a sign-in saved there is lost when the session ends. Channelwright notices and asks you to switch to a local session. You can still use it there for writing work such as briefs, scripts and packaging.
+
+**Claude app chat.** Customize, Plugins, Add, then *Add marketplace* with `https://github.com/PouyanJay/channelwright`, or *Upload plugin* with `channelwright.zip` from the [Releases page](https://github.com/PouyanJay/channelwright/releases). Chat runs the skills but not the plugin's tools, so it cannot connect YouTube.
 
 ## Requirements
 
@@ -69,7 +73,8 @@ OpenAI's text-to-speech endpoint is not used: OpenAI has deprecated it and it sh
 
 | Surface | Skills | Cold reviewer | Notes |
 |---|---|---|---|
-| Claude Code | Yes | As a sub-agent | The MCP server runs on your machine; the connect page opens in your browser |
+| Claude Code on your computer (terminal, or the desktop app's Code tab) | Yes | As a sub-agent | The recommended place. The MCP server runs on your machine; the connect page opens in your browser |
+| Claude Code cloud sessions (on the web, or run in the cloud by the app) | Writing work only | As a sub-agent | Not supported for YouTube, images or voice: the connect page cannot reach your browser and sign-ins are lost with the workspace. `status` reports `cloud_session` and the skills ask you to switch to a local session |
 | Cowork tasks in the Claude desktop app | Yes | As a sub-agent | Not yet verified with the MCP server; the skills fall back to the command line if its tools are missing |
 | Chat in the Claude app | Yes | Falls back to an inline cold pass | Chat does not load plugin agents or local servers; the command-line fallback needs a shell |
 

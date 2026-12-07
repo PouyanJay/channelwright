@@ -2,7 +2,15 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.3.1
+
+### Added
+
+- Cloud sessions are recognised. In a Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`), `status` reports `cloud_session` with a plain warning, the front-door and setup skills ask the user to switch to a local session before setup, and `connect_services` and `cw connect` explain why instead of opening a page the user's browser cannot reach.
+
+### Changed
+
+- The install instructions in the README, the user guide and the plugin README lead with a local session on your own computer, give the `!` form for the desktop app's message box, and say to start a new session afterwards. "Where it runs" now has a row for cloud sessions.
 
 ### Fixed
 

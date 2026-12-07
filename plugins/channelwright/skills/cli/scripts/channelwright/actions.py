@@ -55,6 +55,13 @@ PUBLIC_REFUSAL = (
     "This would make the video public now or on a schedule. Keep it private, show the channel "
     "owner exactly what will go live, and only release it after they approve."
 )
+CLOUD_SESSION_NOTE = (
+    "This is a Claude Code cloud session. Channelwright belongs on the user's own computer: "
+    "the connect page cannot open in their browser from here, and any sign-in or key saved in "
+    "this workspace is lost when it ends. Tell the user to open a local session (the Claude "
+    "desktop app's Code tab, or `claude` in a terminal on their computer), install the plugin "
+    "there, and say 'set up channelwright'."
+)
 PRIVACY_LOCK_URL = "https://support.google.com/youtube/contact/yt_api_form"
 PRIVACY_LOCK_HINT = (
     "YouTube kept this video private. Google locks videos uploaded from a Google Cloud project "
@@ -94,6 +101,7 @@ def status() -> dict:
     voice_key = key_status["elevenlabs"]["set"]
     settings = config.load_settings()
     manage = bool(scopes & {"youtube.force-ssl", "youtube"})
+    cloud = config.cloud_session()
     return {
         "version": __version__,
         "python": platform.python_version(),
@@ -102,6 +110,8 @@ def status() -> dict:
         "keys": key_status,
         "settings": settings,
         "onboarded": bool(settings.get("onboarded")),
+        "cloud_session": cloud,
+        **({"warning": CLOUD_SESSION_NOTE} if cloud else {}),
         "tools": {
             "pillow": pillow,
             "ffmpeg": ffmpeg,

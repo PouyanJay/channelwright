@@ -115,6 +115,22 @@ class Tools(McpTestCase):
         self.assertEqual(data["approvals"], "owner_approved flag")
         self.assertNotIn("plugin-key", json.dumps(result))
 
+    def test_a_local_session_is_not_flagged(self):
+        result, _out = self.call("status")
+        self.assertFalse(result["structuredContent"]["cloud_session"])
+        self.assertNotIn("warning", result["structuredContent"])
+
+    def test_a_cloud_session_is_named_before_setup_starts(self):
+        os.environ["CLAUDE_CODE_REMOTE"] = "true"
+        result, _out = self.call("status")
+        data = result["structuredContent"]
+        self.assertTrue(data["cloud_session"])
+        self.assertIn("local session", data["warning"])
+
+        result, _out = self.call("connect_services", {"wait_seconds": 1})
+        self.assertTrue(result["isError"])
+        self.assertIn("cloud session", result["content"][0]["text"])
+
     def test_plugin_settings_win_over_the_environment(self):
         os.environ["OPENAI_API_KEY"] = "env-key"
         os.environ["CHANNELWRIGHT_OPENAI_API_KEY"] = ""  # an empty install-time field

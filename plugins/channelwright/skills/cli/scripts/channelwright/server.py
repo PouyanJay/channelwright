@@ -31,7 +31,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import __version__, actions, analytics, connect, images, keys, oauth, transport, youtube
+from . import (
+    __version__,
+    actions,
+    analytics,
+    config,
+    connect,
+    images,
+    keys,
+    oauth,
+    transport,
+    youtube,
+)
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 INLINE_IMAGE_LIMIT = 3_000_000  # bytes; larger previews are returned as paths only
@@ -160,6 +171,8 @@ def _status(server: Server, args: dict) -> dict:
 
 
 def _connect(server: Server, args: dict) -> dict:
+    if config.cloud_session():
+        raise ToolError(actions.CLOUD_SESSION_NOTE)
     return server.connect(args.get("scopes", "full"), int(args.get("wait_seconds", 240)))
 
 

@@ -459,6 +459,7 @@ _ENV_KEYS = (
     "ELEVENLABS_API_KEY",
     "CHANNELWRIGHT_VOICE_MODEL",
     "NO_PROXY",
+    "CLAUDE_CODE_REMOTE",
     "no_proxy",
     "XDG_CONFIG_HOME",
 )
@@ -510,6 +511,7 @@ class CliTestCase(unittest.TestCase):
             "CHANNELWRIGHT_CLIENT_FILE",
             "CHANNELWRIGHT_IMAGE_MODEL",
             "CHANNELWRIGHT_VOICE_MODEL",
+            "CLAUDE_CODE_REMOTE",
         ):
             os.environ.pop(key, None)
 
