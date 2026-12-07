@@ -4,6 +4,8 @@ channelwright signs in to YouTube through an OAuth client that the channel owner
 
 Cost: none. The YouTube Data API and the YouTube Analytics API are free within a daily quota, and no billing account is required.
 
+The connect page (`cw connect`) shows these steps with an Open button for each console page and takes the downloaded file directly, so most owners never need this document. It is the detail behind each step, the command-line fallback, and the troubleshooting table.
+
 Google renames console pages from time to time. If a label below is missing, look for the nearest equivalent rather than stopping.
 
 ## One-time steps in Google Cloud Console
@@ -21,7 +23,7 @@ The channel owner does these at https://console.cloud.google.com, signed in to t
 
 ## Sign in
 
-7. Run this where the owner's browser is:
+7. On the connect page: drop the downloaded JSON on the YouTube card, then press "Sign in with Google". Without the connect page, run this where the owner's browser is:
 
    ```
    cw auth login --client-file <path to the downloaded JSON>

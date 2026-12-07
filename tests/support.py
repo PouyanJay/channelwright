@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import socketserver
 import sys
 import tempfile
 import threading
@@ -170,6 +171,39 @@ class Handler(BaseHTTPRequestHandler):
             )
         if path == "/revoke":
             return self._send(200, {})
+
+        # ---- key checks and voice (their own auth headers) ----------------
+        if path == "/openai/v1/models":
+            if self.headers.get("Authorization") == "Bearer good-openai":
+                return self._send(200, {"data": [{"id": "gpt-image-2.6-sunburst"}]})
+            return self._send(401, {"error": {"message": "Incorrect API key provided"}})
+        if path.startswith("/elevenlabs/"):
+            if self.headers.get("xi-api-key") != "good-eleven":
+                return self._send(401, {"detail": {"status": "invalid_api_key", "message": "Bad"}})
+            if path == "/elevenlabs/v2/voices":
+                return self._send(
+                    200,
+                    {
+                        "voices": [
+                            {
+                                "voice_id": "voice-1",
+                                "name": "Ava",
+                                "category": "premade",
+                                "labels": {"accent": "american", "age": "young"},
+                                "preview_url": "https://example.test/ava.mp3",
+                            }
+                        ]
+                    },
+                )
+            if path.startswith("/elevenlabs/v1/text-to-speech/"):
+                request = json.loads(body.decode())
+                audio = b"MP3:" + request["text"][:8].encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(audio)))
+                self.end_headers()
+                self.wfile.write(audio)
+                return None
 
         # ---- everything below needs a bearer token -----------------------
         if not (self.headers.get("Authorization") or "").startswith("Bearer "):
@@ -400,10 +434,21 @@ _ENV_KEYS = (
     "CHANNELWRIGHT_IMAGE_MODEL",
     "OPENAI_BASE_URL",
     "OPENAI_API_KEY",
+    "ELEVENLABS_BASE_URL",
+    "ELEVENLABS_API_KEY",
+    "CHANNELWRIGHT_VOICE_MODEL",
     "NO_PROXY",
     "no_proxy",
     "XDG_CONFIG_HOME",
 )
+
+
+class _Server(ThreadingHTTPServer):
+    """Skips the reverse DNS lookup that can stall HTTPServer for half a minute."""
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class CliTestCase(unittest.TestCase):
@@ -412,7 +457,7 @@ class CliTestCase(unittest.TestCase):
     def setUp(self):
         self.state = FakeState()
         handler = type("BoundHandler", (Handler,), {"state": self.state})
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.server = _Server(("127.0.0.1", 0), handler)
         self.thread = threading.Thread(
             target=lambda: self.server.serve_forever(poll_interval=0.02), daemon=True
         )
@@ -433,11 +478,18 @@ class CliTestCase(unittest.TestCase):
                 "CHANNELWRIGHT_AUTH_URL": self.base + "/auth",
                 "CHANNELWRIGHT_REVOKE_URL": self.base + "/revoke",
                 "OPENAI_BASE_URL": self.base + "/openai/v1",
+                "ELEVENLABS_BASE_URL": self.base + "/elevenlabs",
                 "NO_PROXY": "127.0.0.1,localhost",
                 "no_proxy": "127.0.0.1,localhost",
             }
         )
-        for key in ("OPENAI_API_KEY", "CHANNELWRIGHT_CLIENT_FILE", "CHANNELWRIGHT_IMAGE_MODEL"):
+        for key in (
+            "OPENAI_API_KEY",
+            "ELEVENLABS_API_KEY",
+            "CHANNELWRIGHT_CLIENT_FILE",
+            "CHANNELWRIGHT_IMAGE_MODEL",
+            "CHANNELWRIGHT_VOICE_MODEL",
+        ):
             os.environ.pop(key, None)
 
         self._saved_sleep = transport.sleep

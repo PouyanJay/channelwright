@@ -53,8 +53,9 @@ Claude while keeping the decisions that shape your channel with you.
 
 | Say | Skill | What you get |
 |---|---|---|
-| "Set up channelwright" | `setup` | A channel profile every stage reads, and a YouTube connection through your own Google Cloud project |
-| "Make a video about ..." | `new-video` | The whole pipeline with approval gates, using production criteria from your chat, a saved preset, or defaults |
+| "Use channelwright" | `channelwright` | The front door: sets everything up on first use, then routes your request to the right step |
+| "Set up channelwright" | `setup` | A local connect page for YouTube, OpenAI (thumbnail art) and ElevenLabs (narration), a narration voice, and a channel profile every stage reads |
+| "Make a video about ..." | `new-video` | Reads what your prompt already says, asks only the missing decisions as clickable questions, then runs the pipeline with approval gates |
 | "Make a thumbnail for ..." | `thumbnail` | Three concepts from the lowest-friction image source available, checked at feed size |
 | "Write the title and description" | `packaging` | Titles, description, chapters, tags, a pinned comment, and a cold review of title and thumbnail pairs |
 | "Upload this to YouTube" | `publish` | A private upload with every setting applied, released only when you approve |
@@ -64,17 +65,20 @@ Claude while keeping the decisions that shape your channel with you.
 ## How it works
 
 Skills hold the judgement: what to ask, what to propose, when to stop. One small command-line tool,
-`cw.py`, holds the mechanics: sign-in, resumable upload, validation and image fitting. A separate
+`cw.py`, holds the mechanics: the connect page, sign-in, resumable upload, narration, validation and image fitting. A separate
 cold reviewer judges titles and thumbnails without seeing the script, the way a viewer would.
 
 ```mermaid
 flowchart LR
-    U["You"] --> S["Skills<br/>setup · new-video · thumbnail<br/>packaging · publish · promote · audit"]
+    U["You"] --> S["Skills<br/>channelwright · setup · new-video · thumbnail<br/>packaging · publish · promote · audit"]
+    U -->|"keys and sign-in"| P["Connect page<br/>127.0.0.1 only"]
+    P --> C
     S -->|"runs"| C["cw.py<br/>Python standard library"]
     S -->|"delegates"| R["Cold reviewer<br/>sees titles + thumbnails only"]
     C --> D["YouTube Data API"]
     C --> A["YouTube Analytics API"]
     C -.->|"optional"| O["OpenAI Images API"]
+    C -.->|"optional"| E["ElevenLabs text to speech"]
 ```
 
 The design decisions and their reasons are in [docs/architecture.md](docs/architecture.md).
@@ -92,9 +96,11 @@ You need Python 3.11 or newer and a Google account that owns a YouTube channel.
 /plugin install channelwright --marketplace PouyanJay/channelwright
 ```
 
-Then say **"set up channelwright"**. Setup builds your channel profile and walks you through
-connecting YouTube, which takes about ten minutes once. Other install options and the full
-requirements are in the [user guide](docs/guide.md).
+Then say **"use channelwright"**. The first time, a connect page opens in your browser: connect
+YouTube (about ten minutes once), and optionally an OpenAI key for thumbnail art and an
+ElevenLabs key for narration. A few clickable questions build your channel profile. After that,
+describe the video you want; channelwright asks only what your prompt left open. Other install
+options and the full requirements are in the [user guide](docs/guide.md).
 
 ## Safety
 
@@ -102,7 +108,7 @@ requirements are in the [user guide](docs/guide.md).
 - **Replies are approved one by one**, under the same rule.
 - **Two declarations are always yours.** "Made for kids" and "contains altered or synthetic content" must be set explicitly; the tool refuses to upload without them.
 - **There is no delete command.**
-- **Secrets stay out of the conversation.** Keys and tokens are never printed or requested in chat, and sign-in files live in a private folder outside the plugin and your project.
+- **Secrets stay out of the conversation.** Keys go into a local page served only to your own machine, are checked with the service, and are saved where only your user account can read them. They are never requested in chat, printed, or shown again.
 - **Endpoints are pinned**, so neither an environment variable nor a tampered client file can send a token or a video anywhere but Google.
 
 Found a vulnerability? Please report it privately, as described in the [security policy](SECURITY.md).

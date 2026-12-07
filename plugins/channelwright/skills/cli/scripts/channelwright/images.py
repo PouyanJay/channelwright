@@ -1,8 +1,9 @@
 """Thumbnail helpers: generate, fit to YouTube's spec, preview at feed size, render SVG.
 
-`generate` talks to the OpenAI Images API and needs OPENAI_API_KEY in the
-environment. Every other helper works offline. Pillow is used when it is
-installed; ffmpeg is the fallback for fitting.
+`generate` talks to the OpenAI Images API and needs an OpenAI key, from
+OPENAI_API_KEY or saved by the connect page. Every other helper works
+offline. Pillow is used when it is installed; ffmpeg is the fallback for
+fitting.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-from . import config, transport
+from . import config, keys, transport
 
 
 def _pip(package: str) -> str:
@@ -58,11 +59,11 @@ def generate(
     prefix: str = "art",
 ) -> dict:
     """Create images with the OpenAI Images API and save them as PNG files."""
-    key = os.environ.get("OPENAI_API_KEY")
+    key = keys.get("openai")
     if not key:
         raise MissingDependency(
-            "OPENAI_API_KEY is not set in this environment. Set it in your shell profile "
-            "(never paste it into a chat), or use another thumbnail provider."
+            "No OpenAI key is connected. Run `connect` to add one on the local connect page "
+            "(never paste it into a chat), set OPENAI_API_KEY, or use another thumbnail source."
         )
     if not prompt.strip():
         raise ValueError("The prompt is empty.")

@@ -5,20 +5,30 @@ Exit codes:
   1 unexpected error                5 a key or optional program is missing
   2 refused locally (bad input,     6 network failure
     or a safety flag is missing)    7 uploaded, but a follow-up step failed
-  3 sign-in problem
+  3 sign-in problem, or a service refused a key
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import platform
 import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, analytics, config, images, oauth, transport, youtube
+from . import (
+    __version__,
+    analytics,
+    config,
+    connect,
+    images,
+    keys,
+    oauth,
+    transport,
+    voice,
+    youtube,
+)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_AUTH, EXIT_API, EXIT_MISSING, EXIT_NETWORK, EXIT_PARTIAL = (
     range(8)
@@ -102,7 +112,10 @@ def cmd_doctor(args) -> int:
     )
     pillow = images._pillow() is not None
     ffmpeg = bool(shutil.which("ffmpeg"))
-    openai_key = bool(os.environ.get("OPENAI_API_KEY"))
+    key_status = keys.status()
+    openai_key = key_status["openai"]["set"]
+    voice_key = key_status["elevenlabs"]["set"]
+    settings = config.load_settings()
     manage = bool(scopes & {"youtube.force-ssl", "youtube"})
     _emit(
         {
@@ -110,13 +123,16 @@ def cmd_doctor(args) -> int:
             "python": platform.python_version(),
             "platform": platform.system(),
             "auth": auth,
-            "settings": config.load_settings(),
+            "keys": key_status,
+            "settings": settings,
+            "onboarded": bool(settings.get("onboarded")),
             "tools": {
                 "pillow": pillow,
                 "ffmpeg": ffmpeg,
                 "ffprobe": bool(shutil.which("ffprobe")),
                 "svg_renderer": renderer,
                 "openai_key_set": openai_key,
+                "elevenlabs_key_set": voice_key,
             },
             "ready": {
                 "publish": auth["signed_in"] and manage,
@@ -124,6 +140,8 @@ def cmd_doctor(args) -> int:
                 "analytics": "yt-analytics.readonly" in scopes,
                 "read_public_channels": auth["signed_in"],
                 "ai_thumbnails": openai_key,
+                "ai_narration": voice_key,
+                "narration_voice_chosen": bool(settings.get("voice")),
                 "designed_thumbnails": bool(renderer),
                 "fit_thumbnails": pillow or ffmpeg,
             },
@@ -174,6 +192,44 @@ def cmd_auth(args) -> int:
     except (transport.ApiError, transport.TransportError) as exc:
         result["channel_error"] = str(exc)
     _emit(result)
+    return EXIT_OK
+
+
+def cmd_connect(args) -> int:
+    board = connect.Dashboard(scope_set=args.scopes, port=args.port)
+    if args.no_browser:
+        print("Open this address in a browser on this machine:", file=sys.stderr)
+    else:
+        print("Opening the connect page. If no tab opens, visit:", file=sys.stderr)
+    print(board.url, file=sys.stderr)
+    print("Waiting until you press Done on the page.", file=sys.stderr)
+    sys.stderr.flush()
+    _emit(board.serve(timeout=args.timeout, open_browser=not args.no_browser))
+    return EXIT_OK
+
+
+def cmd_disconnect(args) -> int:
+    if args.service == "youtube":
+        _emit(oauth.logout(revoke=True))
+    else:
+        _emit({"service": args.service, "removed": keys.remove(args.service), **keys.status()})
+    return EXIT_OK
+
+
+def cmd_voice(args) -> int:
+    if args.action == "list":
+        _emit(voice.list_voices(search=args.search, limit=args.max))
+        return EXIT_OK
+    text = _existing(args.text_file, "Narration file").read_text(encoding="utf-8")
+    _emit(
+        voice.generate(
+            text,
+            Path(args.out).expanduser(),
+            voice_id=args.voice,
+            model=args.model,
+            output_format=args.format,
+        )
+    )
     return EXIT_OK
 
 
@@ -415,6 +471,32 @@ def build_parser() -> argparse.ArgumentParser:
     setter.add_argument("value")
     settings.set_defaults(run=cmd_config)
 
+    hub = commands.add_parser(
+        "connect", help="open the local connect page for YouTube, image and voice services"
+    )
+    hub.add_argument("--scopes", choices=sorted(oauth.SCOPE_SETS), default="full")
+    hub.add_argument("--port", type=int, default=0)
+    hub.add_argument("--timeout", type=int, default=1800, help="seconds to keep the page open")
+    hub.add_argument("--no-browser", action="store_true", help="print the address only")
+    hub.set_defaults(run=cmd_connect)
+
+    unplug = commands.add_parser("disconnect", help="remove a saved key or the YouTube sign-in")
+    unplug.add_argument("service", choices=["youtube", *keys.PROVIDERS])
+    unplug.set_defaults(run=cmd_disconnect)
+
+    speech = commands.add_parser("voice", help="narration through ElevenLabs")
+    speech_actions = speech.add_subparsers(dest="action", required=True)
+    voices = speech_actions.add_parser("list", help="voices this account can use")
+    voices.add_argument("--search")
+    voices.add_argument("--max", type=int, default=30)
+    speak = speech_actions.add_parser("generate", help="voice a narration script as audio")
+    speak.add_argument("--text-file", required=True)
+    speak.add_argument("--out", required=True)
+    speak.add_argument("--voice", help="voice id; defaults to the saved `voice` setting")
+    speak.add_argument("--model")
+    speak.add_argument("--format", default=voice.DEFAULT_FORMAT)
+    speech.set_defaults(run=cmd_voice)
+
     auth = commands.add_parser("auth", help="sign in to YouTube with your own Google OAuth client")
     auth_actions = auth.add_subparsers(dest="action", required=True)
     login = auth_actions.add_parser("login", help="sign in (browser flow by default)")
@@ -584,6 +666,8 @@ def main(argv: list | None = None) -> int:
         return _fail(EXIT_AUTH, "sign-in", str(exc))
     except (youtube.ValidationError, ValueError) as exc:
         return _fail(EXIT_REFUSED, "refused", str(exc))
+    except keys.KeyRejected as exc:
+        return _fail(EXIT_AUTH, "key", str(exc))
     except images.MissingDependency as exc:
         return _fail(EXIT_MISSING, "missing", str(exc))
     except transport.ApiError as exc:

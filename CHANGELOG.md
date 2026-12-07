@@ -2,6 +2,25 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.0
+
+Channelwright now behaves like a product: it sets itself up on first use and asks before it generates.
+
+### Added
+
+- `channelwright` skill, the front door. On first use it runs setup; afterwards it routes a request to the right skill.
+- `cw connect`: a local connect page in the browser for YouTube, OpenAI and ElevenLabs. It guides the Google Cloud setup with a button for each console page, takes the downloaded OAuth client file, runs the Google sign-in, and checks each API key with its service before saving it. Keys never pass through the chat.
+- `cw disconnect youtube|openai|elevenlabs`.
+- Narration through ElevenLabs: `cw voice list` and `cw voice generate`, with long scripts split at sentence boundaries and joined into one MP3.
+- Question-based intake in `new-video`: details are extracted from the prompt, and only the missing decisions are asked as clickable questions, followed by one confirmation card.
+- `cw doctor` reports `onboarded`, saved keys (never their values) and narration readiness.
+
+### Changed
+
+- API keys can be saved on the connect page (owner-only file in the config home) as well as read from the environment. The environment wins when both exist.
+- Setup chooses a narration voice and builds the profile with clickable questions.
+- Local servers skip Python's reverse DNS lookup, which could stall sign-in for half a minute on some networks.
+
 ## 0.1.0
 
 First release.

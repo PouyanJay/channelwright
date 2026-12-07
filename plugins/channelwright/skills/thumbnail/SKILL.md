@@ -24,7 +24,7 @@ Write three concepts that differ in idea, not in colour. Each concept is four li
 - **Tension**: the question, contrast or stake the picture sets up
 - **Composition**: where the subject and words sit, and what the background does
 
-Read `references/design-rules.md` first. Show the three concepts and let the user pick or redirect. If the user is not there to ask, produce all three.
+Read `references/design-rules.md` first. Show the three concepts and let the user pick or redirect with the question tool: one option per concept, your pick first with "(Recommended)", plus "Make all three". If the user is not there to ask, produce all three.
 
 ## 3. Choose the image source
 
@@ -40,7 +40,7 @@ Run `cw doctor` and take the first of these that is available. This order is by 
 
 When nothing generative is set up, do not stall: make the designed version now (3) and offer the hand-off prompt (4) alongside it for concepts that need photographic or painterly art. `references/providers.md` has the commands, the prompt templates, and how to combine sources.
 
-If the user asks for a specific source, use it. If they ask for one that is not set up, say what it needs in one sentence and offer the nearest available one.
+If the user asks for a specific source, use it. If they ask for one that is not set up, say what it needs in one sentence, offer to open the connect page (`cw connect`) to add it, and otherwise use the nearest available one.
 
 ## 4. Produce
 

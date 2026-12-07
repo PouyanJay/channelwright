@@ -22,7 +22,7 @@ On Claude Code older than 2.1.275, use two steps instead:
 /plugin install channelwright@channelwright
 ```
 
-Then say "set up channelwright". In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:new-video`.
+Then say "use channelwright". In Claude Code and Cowork the skills are also slash commands, for example `/channelwright:channelwright` or `/channelwright:new-video`.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ Then say "set up channelwright". In Claude Code and Cowork the skills are also s
 
 ## Connecting YouTube
 
-Channelwright does not ship a shared Google app. You create a free Google Cloud project, enable two APIs, and download an OAuth client file. The `setup` skill walks through it one step at a time, and the full guide is [google-cloud-setup.md](../plugins/channelwright/skills/setup/references/google-cloud-setup.md). It takes about ten minutes, once.
+Channelwright does not ship a shared Google app. You create a free Google Cloud project, enable two APIs, and download an OAuth client file. The connect page that setup opens has an Open button for each Google Cloud page, takes the downloaded file, and runs the Google sign-in. It takes about ten minutes, once. The detail behind each step is in [google-cloud-setup.md](../plugins/channelwright/skills/setup/references/google-cloud-setup.md).
 
 Why this way:
 
@@ -52,18 +52,24 @@ The `thumbnail` skill uses the first of these that is available, so the default 
 | Source | Needs | Cost |
 |---|---|---|
 | An image tool already in your Claude session | Nothing more | Whatever that tool costs |
-| GPT Image through the OpenAI API (`gpt-image-2.6-sunburst` by default) | `OPENAI_API_KEY` in your environment | Billed per image by OpenAI |
+| GPT Image through the OpenAI API (`gpt-image-2.6-sunburst` by default) | An OpenAI key, added on the connect page or as `OPENAI_API_KEY` | Billed per image by OpenAI |
 | Designed thumbnail, rendered locally from SVG | An SVG renderer | Free |
 | Hand-off prompt you run in ChatGPT or any image tool | A subscription or tool you already have | Covered by that subscription |
 | Frame from your video | `ffmpeg` | Free |
 
 A ChatGPT subscription does not include an API key, which is why the hand-off path exists.
 
+## Narration
+
+With an ElevenLabs key (added on the connect page, or as `ELEVENLABS_API_KEY`), channelwright voices the approved script as an MP3 in the voice you picked during setup. Long scripts are split at sentence boundaries and joined. The default model is `eleven_multilingual_v2`; set `CHANNELWRIGHT_VOICE_MODEL` to use another. Without a key, you get the narration text formatted for reading aloud.
+
+OpenAI's text-to-speech endpoint is not used: OpenAI has deprecated it and it shuts down on 6 January 2027.
+
 ## Where it runs
 
 | Surface | Skills | Cold reviewer | Notes |
 |---|---|---|---|
-| Claude Code | Yes | As a sub-agent | The tool runs on your machine |
+| Claude Code | Yes | As a sub-agent | The tool runs on your machine; the connect page opens in your browser |
 | Cowork tasks in the Claude desktop app | Yes | As a sub-agent | |
 | Chat in the Claude app | Yes | Falls back to an inline cold pass | Chat does not load plugin agents |
 
@@ -75,6 +81,7 @@ A ChatGPT subscription does not include an API key, which is why the hand-off pa
 | YouTube Data API and Analytics API | Free within Google's daily quota (10,000 units and 100 uploads a day per project), with no billing account |
 | Google Cloud project used only for the OAuth client | Free |
 | AI thumbnail art through the OpenAI API | Optional; billed per image to your own OpenAI account |
+| AI narration through ElevenLabs | Optional; billed per character to your own ElevenLabs account |
 | Claude | Uses your own Claude plan like any other conversation |
 
 Sharing this repository costs its maintainers nothing per user: there is no hosted component, and nobody's usage is billed to anyone else.

@@ -1,10 +1,10 @@
 # Production criteria
 
-The criteria card is the list of decisions a video maker needs before making anything. Users give these in chat, by naming a preset, or by pasting or attaching their own criteria document. When a value is missing, propose one with a reason; the user corrects proposals faster than they fill blanks.
+The criteria card is the list of decisions a video maker needs before making anything. Users give these in their prompt, by naming a preset, by pasting or attaching their own criteria document, or by answering intake questions (`intake.md`). When a value is missing and not worth a question, propose one with a reason; the user corrects proposals faster than they fill blanks.
 
 ## The criteria card
 
-Show it like this. The source column says where each value came from: said, preset, profile, or suggested.
+Show it like this. The source column says where each value came from: said, answered (an intake question), source material, preset, profile, or suggested.
 
 ```markdown
 | Criterion | Value | Source |
@@ -12,7 +12,7 @@ Show it like this. The source column says where each value came from: said, pres
 | Format | Long-form explainer, 16:9, 1080p | profile |
 | Target length | 9 to 11 minutes | suggested: enough for three sections without padding |
 | Style | Narrated animation with diagrams | said |
-| Narration | Synthetic voice, about 155 words per minute | preset |
+| Narration | AI voice (ElevenLabs, "Ava"), about 155 words per minute | answered |
 | Structure | Hook 15 s, three sections, recap, one call to action | suggested |
 | On-screen text | Sparse: one idea per frame | profile |
 | Visual look | Dark background, one accent colour, drawn icons | profile |
@@ -58,4 +58,4 @@ A preset file is the card above plus a short "Other requirements" list. Presets 
 
 ## When to ask and when to propose
 
-Ask only for what cannot be guessed and changes the whole video: the topic, the viewer, and the format when the profile lists several. Propose everything else on the card in one go and let the user strike what is wrong.
+Ask only what cannot be inferred and changes the whole video; `intake.md` lists the fields and the order. Propose everything else on the card in one go and let the user strike what is wrong. Every question offers concrete options; never ask the user to fill in a blank.

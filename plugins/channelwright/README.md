@@ -1,6 +1,6 @@
 # Channelwright
 
-Run a YouTube channel from a conversation with Claude. Channelwright takes a video from idea to published and then helps you look after it: brief, script, hand-off to a video maker, thumbnail, title and description, upload with every setting, promotion, analytics review, and channel audits.
+Run a YouTube channel from a conversation with Claude. Channelwright takes a video from idea to published and then helps you look after it: brief, script, AI narration, hand-off to a video maker, thumbnail, title and description, upload with every setting, promotion, analytics review, and channel audits.
 
 ## Install
 
@@ -14,12 +14,13 @@ In Claude Code:
 
 ## Use it
 
-Start with setup, then make a video:
+Say "use channelwright". The first time, it opens a connect page in your browser for YouTube, OpenAI and ElevenLabs, then builds your channel profile. After that, describe the video you want.
 
 | Say | Skill | What happens |
 |---|---|---|
-| "Set up channelwright" | `setup` | Builds your channel profile and connects YouTube |
-| "Make a video about ..." | `new-video` | Runs the whole pipeline with approval gates |
+| "Use channelwright" | `channelwright` | Sets up on first use, then routes your request |
+| "Set up channelwright" | `setup` | Connect page, narration voice, channel profile |
+| "Make a video about ..." | `new-video` | Asks only what your prompt left open, then runs the pipeline with approval gates |
 | "Make a thumbnail for ..." | `thumbnail` | Three concepts, produced and checked at feed size |
 | "Write the title and description" | `packaging` | Titles, description, chapters, tags, cold review |
 | "Upload this to YouTube" | `publish` | Private upload, all settings, release on your approval |
@@ -33,13 +34,15 @@ In Claude Code and Cowork the skills are also slash commands, for example `/chan
 - Python 3.11 or newer for the bundled command-line tool on macOS, Windows or Linux (the one built into macOS is too old; `setup` helps you install a current one). Nothing else to install.
 - For publishing and analytics: a free Google Cloud project that you create. `setup` walks you through it in about ten minutes.
 - For AI-generated thumbnail art: optional. An OpenAI API key, or any image tool you already use. Designed thumbnails work with no account at all.
+- For AI narration: optional. An ElevenLabs API key. Without one you get narration text to record yourself.
 
 ## Data and safety
 
 - Channelwright signs in to YouTube with an OAuth client that you own. Requests go from your machine straight to Google. There is no channelwright server.
 - The sign-in is stored in a private config folder on the machine that runs the tool, never in the plugin or your project.
-- When you use AI thumbnail art through the API, the image prompt is sent to OpenAI under your key.
+- API keys are entered on a local page served only to your machine and saved where only your user account can read them. They never go through the chat.
+- When you use AI thumbnail art, the image prompt is sent to OpenAI under your key. When you use AI narration, the script is sent to ElevenLabs under your key.
 - Videos are uploaded as private. Making a video public, scheduling it, or posting a comment reply requires your approval in the conversation every time.
 - There is no delete command.
 
-Not affiliated with or endorsed by YouTube, Google, OpenAI, or Anthropic.
+Not affiliated with or endorsed by YouTube, Google, OpenAI, ElevenLabs, or Anthropic.

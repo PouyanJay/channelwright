@@ -89,6 +89,7 @@ class Skills(unittest.TestCase):
             [path.name for path in skill_dirs()],
             [
                 "channel-audit",
+                "channelwright",
                 "cli",
                 "new-video",
                 "packaging",

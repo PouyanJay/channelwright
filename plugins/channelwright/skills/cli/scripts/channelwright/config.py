@@ -50,16 +50,25 @@ def endpoint(name: str) -> str:
     return default
 
 
-def openai_base() -> str:
-    """Base URL for the OpenAI API. Honours OPENAI_BASE_URL (https or loopback only)."""
-    default = "https://api.openai.com/v1"
-    override = os.environ.get("OPENAI_BASE_URL")
+def _https_base(variable: str, default: str) -> str:
+    """A service base URL that may be overridden, but only with https or loopback."""
+    override = os.environ.get(variable)
     if not override:
         return default
     if override.startswith("https://") or is_loopback(override):
         return override.rstrip("/")
-    print("warning: ignoring OPENAI_BASE_URL: it must use https", file=sys.stderr)
+    print(f"warning: ignoring {variable}: it must use https", file=sys.stderr)
     return default
+
+
+def openai_base() -> str:
+    """Base URL for the OpenAI API. Honours OPENAI_BASE_URL."""
+    return _https_base("OPENAI_BASE_URL", "https://api.openai.com/v1")
+
+
+def elevenlabs_base() -> str:
+    """Base URL for the ElevenLabs API. Honours ELEVENLABS_BASE_URL."""
+    return _https_base("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io")
 
 
 def home() -> Path:
@@ -119,8 +128,8 @@ def set_setting(key: str, value: str) -> dict:
     lowered = key.lower()
     if any(word in lowered for word in _SECRET_WORDS):
         raise ValueError(
-            "Secrets are never stored in settings. Use an environment variable "
-            "such as OPENAI_API_KEY instead."
+            "Secrets are never stored in settings. Connect the service with `connect`, "
+            "or set its environment variable such as OPENAI_API_KEY."
         )
     settings = load_settings()
     settings[key] = value

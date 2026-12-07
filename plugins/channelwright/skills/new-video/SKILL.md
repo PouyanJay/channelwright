@@ -1,6 +1,6 @@
 ---
 name: new-video
-description: Runs a YouTube video from idea to published, step by step. Use when the user says "make a video about", "new video", "start a video", "produce my next video", "video idea", or gives a topic and wants the whole pipeline (brief, script, production, thumbnail, title and description, upload, promotion). Collects production criteria in chat, proposes defaults when none are given, and hands off to the session's video-making tool.
+description: Runs a YouTube video from idea to published, step by step. Use when the user says "make a video about", "new video", "start a video", "produce my next video", "video idea", or gives a topic and wants the whole pipeline (brief, script, narration, production, thumbnail, title and description, upload, promotion). Extracts what the prompt already says, asks only the missing decisions as clickable questions, then hands off to the session's video-making tool.
 ---
 
 # New video, end to end
@@ -8,7 +8,7 @@ description: Runs a YouTube video from idea to published, step by step. Use when
 Take the user's inputs and carry one video through every stage, stopping at the gates where a human decision is cheap and a wrong guess is expensive.
 
 ```
-idea → criteria → brief ▸ script ▸ production → thumbnail → packaging → cold review ▸ publish ▸ promotion
+prompt → intake ▸ brief ▸ script ▸ narration → production → thumbnail → packaging → cold review ▸ publish ▸ promotion
                         ▸ = the user approves before the next stage starts
 ```
 
@@ -16,25 +16,19 @@ idea → criteria → brief ▸ script ▸ production → thumbnail → packagin
 
 ## Before starting
 
-1. Find the workspace: `cw config get workspace`. Read `channelwright/profile.md` there. If there is no profile, do not block: ask the two questions that matter (who is the viewer, what is the channel's promise), note the answers, and offer the `setup` skill afterwards.
-2. Create `videos/<YYYY-MM-DD>-<slug>/` and keep a `status.md` in it: one line per stage with done, waiting on the user, or not started, plus the decisions made. Update it at every gate. If a folder for this video already exists, read `status.md` and resume from the first unfinished stage instead of starting over.
+1. Run `cw doctor`. If `onboarded` is false, run the `setup` skill first unless the user declines, then come back here with their request intact. If they decline, carry on: stages that need a missing service say so when they get there.
+2. Find the workspace: `cw config get workspace`. Read `channelwright/profile.md` there. Without a profile, intake asks about the viewer and tone as well.
+3. Create `videos/<YYYY-MM-DD>-<slug>/` and keep a `status.md` in it: one line per stage with done, waiting on the user, or not started, plus the decisions made. Update it at every gate. If a folder for this video already exists, read `status.md` and resume from the first unfinished stage instead of starting over.
 
-## Stage 1: Intake and criteria
+## Stage 1: Intake ▸
 
-Collect three things about the idea. Take them from what the user already wrote before asking:
+Follow `references/intake.md`:
 
-- **Topic and angle**: what the video claims or shows, in one sentence
-- **Viewer and payoff**: who clicks, and what they can do or understand afterwards
-- **Source material**: links, files, notes, a paper, a repo, a product
+1. **Extract** every field the prompt, attachments, links, repository and profile already answer. Read the source material now, so questions are about choices and never about facts you could look up.
+2. **Ask** the missing decisions with the question tool: at most two calls of up to four questions, recommended option first, options specific to this video.
+3. **Confirm** with one production card (`references/production-criteria.md` gives its rows), every row marked with where its value came from, and one final question: start production or change something.
 
-Then settle the **production criteria** using `references/production-criteria.md`. Resolve each criterion in this order and say which source each value came from:
-
-1. What the user said in this conversation
-2. A preset they name, or a criteria document they paste or attach (save it as a preset for next time)
-3. The profile's default preset
-4. A suggested default, with a one-line reason
-
-Show the result as a compact criteria card and ask for corrections. Never ask the user to fill in a blank form: propose, then adjust. Save the agreed card as `criteria.md`.
+Save the agreed card as `criteria.md`.
 
 ## Stage 2: Brief ▸
 
@@ -48,33 +42,41 @@ Write a one-page brief from `references/brief-template.md`. The brief is the con
 
 Gate: the user approves the script. This is the cheapest place to change the video, so invite changes plainly.
 
-## Stage 4: Production
+## Stage 4: Narration
+
+Skip when the card says no narration. Otherwise:
+
+- **AI voice** and `ready.ai_narration` is true: write the narration text from the approved script (spoken words only, no stage directions or timestamps) to `narration.txt`, say how many characters it is (ElevenLabs bills per character), then run `cw voice generate --text-file narration.txt --out narration.mp3`, adding `--voice <id>` when the card names a voice other than the saved one. Report the length it produced against the target runtime.
+- **AI voice** but no ElevenLabs key: offer to connect it now (`cw connect`) or continue with `narration.txt` for the user to voice elsewhere.
+- **User's own voice**: deliver `narration.txt` formatted for reading aloud, one paragraph per section with the target time, and continue when they bring the recording back.
+
+## Stage 5: Production
 
 Choose the engine in this order and tell the user which one is in use:
 
-1. **A video-making skill or tool available in this session** (the default). Load it and follow its instructions, giving it the brief, the criteria card, the approved script, and the profile's look. Its own rules win over this skill's wherever they conflict.
+1. **A video-making skill or tool available in this session** (the default). Load it and follow its instructions, giving it the brief, the criteria card, the approved script, the narration audio when there is one, and the profile's look. Its own rules win over this skill's wherever they conflict.
 2. **A production tool the profile names** (the user's own pipeline), run the way the profile describes.
-3. **No engine available**: produce a production package instead: final script, shot or slide list with timings, narration text ready for recording or a voice tool, on-screen text, and an asset list. Say clearly that no video file was made, and continue from the finished file when the user brings it back.
+3. **No engine available**: produce a production package instead: final script, shot or slide list with timings, the narration audio or text, on-screen text, and an asset list. Say clearly that no video file was made, and continue from the finished file when the user brings it back.
 
 When a file exists, check it against the criteria: duration, resolution, aspect ratio, audio present (use `ffprobe` when available). Record the real timeline of sections, because chapters are written from it. Deliver whatever the criteria list under deliverables, such as a source bundle.
 
-## Stage 5: Thumbnail
+## Stage 6: Thumbnail
 
 Run the `thumbnail` skill with the brief's promise and the approved title direction.
 
-## Stage 6: Packaging
+## Stage 7: Packaging
 
 Run the `packaging` skill: title options, description, chapters from the real timeline, tags, pinned comment, and `packaging.json`.
 
-## Stage 7: Cold review ▸
+## Stage 8: Cold review ▸
 
 Follow the cold review in the `packaging` skill: a reviewer that has seen only the titles and thumbnails picks the strongest pair. Gate: the user chooses the final title and thumbnail. Their choice wins over the reviewer's.
 
-## Stage 8: Publish ▸
+## Stage 9: Publish ▸
 
 Run the `publish` skill. It uploads as private, sets every setting, and makes the video public or scheduled only after the user approves the exact publish card.
 
-## Stage 9: Promotion
+## Stage 10: Promotion
 
 Run the launch plan in the `promote` skill and save it to the video folder. Tell the user when the first review of this video's numbers is worth doing (48 hours, then 7 days).
 

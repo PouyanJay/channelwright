@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import secrets
+import socketserver
 import sys
 import time
 import webbrowser
@@ -33,6 +34,18 @@ from . import config, transport
 
 class AuthError(Exception):
     """Sign-in is missing, expired, or was refused."""
+
+
+class LocalHTTPServer(HTTPServer):
+    """An HTTP server on 127.0.0.1 that skips the reverse DNS lookup.
+
+    HTTPServer looks up the machine's full host name when it starts, which can
+    stall for half a minute on some networks. A loopback server never needs it.
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 _SCOPE_BASE = "https://www.googleapis.com/auth/"
@@ -94,7 +107,12 @@ def import_client(source: str, kind: str) -> Path:
     path = Path(source).expanduser()
     if not path.is_file():
         raise AuthError(f"OAuth client file not found: {path}")
-    client_id, client_secret = _parse_client(path.read_text(encoding="utf-8"))
+    return import_client_text(path.read_text(encoding="utf-8"), kind)
+
+
+def import_client_text(text: str, kind: str) -> Path:
+    """Save the contents of a client file, as the connect page receives it."""
+    client_id, client_secret = _parse_client(text)
     destination = client_path(kind)
     payload = {"installed": {"client_id": client_id, "client_secret": client_secret}}
     config.write_private(destination, json.dumps(payload, indent=2) + "\n")
@@ -202,19 +220,66 @@ _DONE_PAGE = (
 )
 
 
+class LoopbackRequest:
+    """One browser sign-in: the consent address to open and what is needed to finish it."""
+
+    def __init__(self, scope_set: str, redirect_uri: str):
+        self.scopes = SCOPE_SETS[scope_set]
+        self.client_id, self.client_secret = load_client("desktop")
+        self.redirect_uri = redirect_uri
+        self.verifier = secrets.token_urlsafe(64)
+        self.state = secrets.token_urlsafe(24)
+        challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(self.verifier.encode("ascii")).digest())
+            .rstrip(b"=")
+            .decode("ascii")
+        )
+        self.url = (
+            config.endpoint("CHANNELWRIGHT_AUTH_URL")
+            + "?"
+            + urlencode(
+                {
+                    "client_id": self.client_id,
+                    "redirect_uri": redirect_uri,
+                    "response_type": "code",
+                    "scope": " ".join(self.scopes),
+                    "access_type": "offline",
+                    "prompt": "consent",
+                    "state": self.state,
+                    "code_challenge": challenge,
+                    "code_challenge_method": "S256",
+                }
+            )
+        )
+
+    def finish(self, answer: dict) -> dict:
+        """Check Google's answer, trade the code for tokens, and save them."""
+        if "error" in answer:
+            raise AuthError(f"Google sign-in was not approved: {answer['error']}")
+        if not secrets.compare_digest(str(answer.get("state", "")), self.state):
+            raise AuthError("The sign-in answer did not match this request. Sign in again.")
+        if not answer.get("code"):
+            raise AuthError("Google sent no sign-in code. Sign in again.")
+        response = transport.call_json(
+            "POST",
+            config.endpoint("CHANNELWRIGHT_TOKEN_URL"),
+            form={
+                "client_id": self.client_id,
+                "client_secret": self.client_secret,
+                "code": answer["code"],
+                "code_verifier": self.verifier,
+                "redirect_uri": self.redirect_uri,
+                "grant_type": "authorization_code",
+            },
+        )
+        return _store(response, self.scopes, "desktop", self.client_id)
+
+
 def login_loopback(
     scope_set: str, open_browser: bool = True, port: int = 0, timeout: int = 300
 ) -> dict:
-    scopes = SCOPE_SETS[scope_set]
-    client_id, client_secret = load_client("desktop")
-    verifier = secrets.token_urlsafe(64)
-    challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
-        .rstrip(b"=")
-        .decode("ascii")
-    )
-    state = secrets.token_urlsafe(24)
     answer: dict = {}
+    holder: dict = {}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -224,7 +289,7 @@ def login_loopback(
                 self.end_headers()
                 return
             answer.update({key: values[0] for key, values in query.items()})
-            ok = "code" in query and query.get("state", [""])[0] == state
+            ok = "code" in query and query.get("state", [""])[0] == holder["request"].state
             page = _DONE_PAGE.format(
                 title="Signed in" if ok else "Sign-in did not complete",
                 detail="You can close this tab and return to Claude."
@@ -240,34 +305,22 @@ def login_loopback(
         def log_message(self, *args):  # Keep the code out of any log.
             return
 
-    server = HTTPServer(("127.0.0.1", port), Handler)
+    server = LocalHTTPServer(("127.0.0.1", port), Handler)
     server.timeout = 0.5
-    redirect_uri = f"http://127.0.0.1:{server.server_port}"
-    url = (
-        config.endpoint("CHANNELWRIGHT_AUTH_URL")
-        + "?"
-        + urlencode(
-            {
-                "client_id": client_id,
-                "redirect_uri": redirect_uri,
-                "response_type": "code",
-                "scope": " ".join(scopes),
-                "access_type": "offline",
-                "prompt": "consent",
-                "state": state,
-                "code_challenge": challenge,
-                "code_challenge_method": "S256",
-            }
-        )
-    )
+    try:
+        request = LoopbackRequest(scope_set, f"http://127.0.0.1:{server.server_port}")
+    except AuthError:
+        server.server_close()
+        raise
+    holder["request"] = request
     url_file = config.home() / _AUTH_URL_FILE
-    config.write_private(url_file, url + "\n")
+    config.write_private(url_file, request.url + "\n")
     print("Open this address in a browser on this machine to sign in:", file=sys.stderr)
-    print(url, file=sys.stderr)
+    print(request.url, file=sys.stderr)
     sys.stderr.flush()
     if open_browser:
         with contextlib.suppress(Exception):  # A missing browser must not abort the flow.
-            webbrowser.open(url)
+            webbrowser.open(request.url)
 
     deadline = time.time() + timeout
     try:
@@ -283,24 +336,7 @@ def login_loopback(
             f"No answer from the browser within {timeout} seconds. Run `auth login` again "
             "and finish the Google consent screen while the command is waiting."
         )
-    if "error" in answer:
-        raise AuthError(f"Google sign-in was not approved: {answer['error']}")
-    if answer.get("state") != state:
-        raise AuthError("The sign-in answer did not match this request. Run `auth login` again.")
-
-    response = transport.call_json(
-        "POST",
-        config.endpoint("CHANNELWRIGHT_TOKEN_URL"),
-        form={
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "code": answer["code"],
-            "code_verifier": verifier,
-            "redirect_uri": redirect_uri,
-            "grant_type": "authorization_code",
-        },
-    )
-    return _store(response, scopes, "desktop", client_id)
+    return request.finish(answer)
 
 
 # --------------------------------------------------------------------------

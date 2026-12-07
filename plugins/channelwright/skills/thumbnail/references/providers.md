@@ -10,7 +10,7 @@ If this session lists an image-generation tool or connector, use it with the art
 
 ## 2. GPT Image through the OpenAI API
 
-Available when `cw doctor` reports `ai_thumbnails: true`, which means `OPENAI_API_KEY` is set in the environment of the shell that runs `cw`.
+Available when `cw doctor` reports `ai_thumbnails: true`: an OpenAI key was saved on the connect page (`cw connect`) or `OPENAI_API_KEY` is set in the environment of the shell that runs `cw`.
 
 ```
 cw image generate --prompt-file art-prompt.txt --out videos/<slug>/thumbnails/art --count 3
@@ -21,7 +21,7 @@ cw image generate --prompt-file art-prompt.txt --out videos/<slug>/thumbnails/ar
 - Each image is billed to the user's OpenAI account. Say how many images a command will create before running it, and keep exploration batches small.
 - OpenAI may require organisation verification before image models work on a new account. If the API answers with a verification error, relay it and switch to another source.
 
-Setting the key is the user's job: they add `export OPENAI_API_KEY=...` to their own shell profile, or their system's secret store. Never ask for the key in chat, never write it to a file, never echo it.
+Adding the key is the user's job: they paste it on the connect page (`cw connect`), which checks it with OpenAI and saves it where only their user account can read it, or they set `OPENAI_API_KEY` themselves. Never ask for the key in chat, never write it to a file yourself, never echo it.
 
 A ChatGPT subscription does not include an API key. Users with a subscription and no key use the hand-off below.
 

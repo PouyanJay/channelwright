@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connect channelwright</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1b1b1b; --muted:#6b6b6b; --line:#e4e4e0;
+          --accent:#e5484d; --ok:#1f9d55; --warn:#b7791f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --card:#1a1a1a; --ink:#ededed; --muted:#9a9a9a; --line:#2c2c2c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p { color: var(--muted); margin: 0 0 28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px;
+          padding:22px 24px; margin-bottom:16px; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .head h2 { font-size:18px; margin:0; }
+  .head small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+  .pill { font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px;
+          border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .pill.ok { color:var(--ok); border-color:var(--ok); }
+  .body { margin-top:16px; }
+  ol { margin:0; padding:0; list-style:none; counter-reset:step; }
+  ol li { counter-increment:step; display:flex; align-items:center; justify-content:space-between;
+          gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  ol li span::before { content: counter(step) ". "; color:var(--muted); }
+  .btn { appearance:none; border:1px solid var(--ink); background:var(--ink); color:var(--card);
+         border-radius:9px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer;
+         text-decoration:none; display:inline-block; white-space:nowrap; }
+  .btn.ghost { background:transparent; color:var(--ink); border-color:var(--line); }
+  .btn.accent { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  input[type=password] { flex:1; min-width:220px; padding:9px 12px; border-radius:9px;
+         border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; }
+  .note { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  .error { color:var(--accent); font-size:13px; margin:10px 0 0; min-height:1em; }
+  .drop { display:block; border:1.5px dashed var(--line); border-radius:10px; padding:16px;
+          margin-top:14px; color:var(--muted); font-size:14px; cursor:pointer; text-align:center; }
+  .drop:hover { border-color:var(--ink); color:var(--ink); }
+  a { color:inherit; }
+  footer { display:flex; justify-content:space-between; align-items:center; gap:16px;
+           margin-top:28px; }
+  footer p { color:var(--muted); font-size:13px; margin:0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Connect channelwright</h1>
+    <p>Connect the services you want. Each one is optional, and you can come back any time.
+       Keys stay on this computer; they are never sent to the chat.</p>
+  </header>
+
+  <section class="card" id="youtube">
+    <div class="head">
+      <div><h2>YouTube</h2><small>Upload, publish, analytics and comments</small></div>
+      <span class="pill" id="yt-pill">Not connected</span>
+    </div>
+    <div class="body" id="yt-setup">
+      <p class="note" style="margin-top:0">channelwright signs in through a Google Cloud project
+        that you own, so no third party ever holds access to your channel. It is free and takes
+        about ten minutes once. Use the Google account that owns the channel, and keep the new
+        project selected at the top of each page.</p>
+      <ol>__STEPS__</ol>
+      <label class="drop" id="drop">
+        Step 7: choose the JSON file you downloaded, or drop it here.
+        <input type="file" id="client-file" accept=".json,application/json" class="hidden">
+      </label>
+      <p class="error" id="yt-error"></p>
+    </div>
+    <div class="body hidden" id="yt-signin">
+      <p class="note" style="margin-top:0">Google client saved. On Google's
+        "hasn't verified this app" page choose Advanced, then Go to your app: the app is your
+        own, so the warning is expected.</p>
+      <div class="row">
+        <a class="btn accent" id="yt-start" href="__BASE__/youtube/start">Sign in with Google</a>
+        <button class="btn ghost" id="yt-replace">Use a different client file</button>
+      </div>
+    </div>
+    <div class="body hidden" id="yt-done">
+      <p style="margin:0">Connected to <strong id="yt-channel"></strong></p>
+      <p class="note" id="yt-scopes"></p>
+      <div class="row">
+        <a class="btn ghost" href="__BASE__/youtube/start">Sign in with another account</a>
+        <button class="btn ghost" id="yt-signout">Disconnect</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="providers"></div>
+
+  <footer>
+    <p>When you are finished, return to Claude. It picks up from here.</p>
+    <button class="btn" id="done">Done, back to Claude</button>
+  </footer>
+</main>
+
+<template id="provider">
+  <section class="card">
+    <div class="head">
+      <div><h2 data-f="label"></h2><small data-f="purpose"></small></div>
+      <span class="pill" data-f="pill">Not connected</span>
+    </div>
+    <div class="body">
+      <div data-f="form">
+        <div class="row" style="margin-top:0">
+          <input type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key">
+          <button class="btn" data-f="save">Save</button>
+        </div>
+        <p class="note">No key yet? <a data-f="link" target="_blank" rel="noopener noreferrer">Create one</a>.
+          Usage is billed to your own account.</p>
+      </div>
+      <div data-f="connected" class="hidden">
+        <p class="note" data-f="source" style="margin-top:0"></p>
+        <div class="row"><button class="btn ghost" data-f="remove">Remove key</button></div>
+      </div>
+      <p class="error" data-f="error"></p>
+    </div>
+  </section>
+</template>
+
+<script>
+const BASE = "__BASE__";
+const PROVIDERS = __PROVIDERS__;
+const $ = (id) => document.getElementById(id);
+
+async function call(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  };
+  const response = await fetch(BASE + path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+
+function show(id, visible) { $(id).classList.toggle("hidden", !visible); }
+
+function render(state) {
+  const yt = state.youtube;
+  const pill = $("yt-pill");
+  pill.textContent = yt.signed_in ? "Connected" : "Not connected";
+  pill.classList.toggle("ok", yt.signed_in);
+  show("yt-setup", !yt.client_file && !yt.signed_in);
+  show("yt-signin", yt.client_file && !yt.signed_in);
+  show("yt-done", yt.signed_in);
+  if (yt.signed_in) {
+    const channel = yt.channel;
+    $("yt-channel").textContent = channel ? channel.title + (channel.handle ? " (" + channel.handle + ")" : "") : "your Google account";
+    $("yt-scopes").textContent = yt.error ? yt.error : "Granted: " + (yt.scopes || []).join(", ");
+  }
+  for (const [name, info] of Object.entries(state.keys)) {
+    const card = document.querySelector('[data-provider="' + name + '"]');
+    if (!card) continue;
+    const f = (key) => card.querySelector('[data-f="' + key + '"]');
+    f("pill").textContent = info.set ? "Connected" : "Not connected";
+    f("pill").classList.toggle("ok", info.set);
+    f("form").classList.toggle("hidden", info.set);
+    f("connected").classList.toggle("hidden", !info.set);
+    f("source").textContent = info.source === "environment"
+      ? "Using the key from your environment variable."
+      : "Key saved on this computer, readable only by your user account.";
+    f("remove").classList.toggle("hidden", info.source !== "saved");
+  }
+}
+
+function buildProviders() {
+  const holder = $("providers");
+  for (const [name, info] of Object.entries(PROVIDERS)) {
+    const node = $("provider").content.firstElementChild.cloneNode(true);
+    node.dataset.provider = name;
+    const f = (key) => node.querySelector('[data-f="' + key + '"]');
+    f("label").textContent = info.label;
+    f("purpose").textContent = info.purpose;
+    f("link").href = info.url;
+    const input = node.querySelector("input");
+    const save = async () => {
+      f("error").textContent = "";
+      f("save").disabled = true; f("save").textContent = "Checking...";
+      try { const state = await call("/key", {provider: name, key: input.value}); input.value = ""; render(state); }
+      catch (error) { f("error").textContent = error.message; }
+      finally { f("save").disabled = false; f("save").textContent = "Save"; }
+    };
+    f("save").addEventListener("click", save);
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter") save(); });
+    f("remove").addEventListener("click", async () => render(await call("/key/remove", {provider: name})));
+    holder.appendChild(node);
+  }
+}
+
+async function sendClient(file) {
+  $("yt-error").textContent = "";
+  try { render(await call("/youtube/client", {text: await file.text()})); }
+  catch (error) { $("yt-error").textContent = error.message; }
+}
+
+$("client-file").addEventListener("change", (event) => { if (event.target.files[0]) sendClient(event.target.files[0]); });
+$("drop").addEventListener("dragover", (event) => event.preventDefault());
+$("drop").addEventListener("drop", (event) => {
+  event.preventDefault();
+  if (event.dataTransfer.files[0]) sendClient(event.dataTransfer.files[0]);
+});
+$("yt-replace").addEventListener("click", () => { show("yt-signin", false); show("yt-setup", true); });
+$("yt-signout").addEventListener("click", async () => render(await call("/youtube/signout", {})));
+$("done").addEventListener("click", async () => {
+  await call("/done", {});
+  document.querySelector("main").innerHTML =
+    '<header><h1>All set</h1><p>You can close this tab and return to Claude.</p></header>';
+});
+
+buildProviders();
+call("/status").then(render);
+</script>
+</body>
+</html>
