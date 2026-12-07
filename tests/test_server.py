@@ -125,7 +125,7 @@ class Tools(McpTestCase):
         result, _out = self.call("status")
         data = result["structuredContent"]
         self.assertTrue(data["cloud_session"])
-        self.assertIn("local session", data["warning"])
+        self.assertIn("to Local", data["warning"])
 
         result, _out = self.call("connect_services", {"wait_seconds": 1})
         self.assertTrue(result["isError"])

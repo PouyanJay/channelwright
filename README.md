@@ -94,10 +94,11 @@ You need Python 3.11 or newer and a Google account that owns a YouTube channel.
 channelwright. The plugin is saved to your claude.ai account and syncs by itself to Claude Code
 on your computer, so there is nothing to type in a terminal or a chat.
 
-**2. Open a local session** in the desktop app's Code tab (or run `claude` in a terminal) and
-say **"set up channelwright"**. A connect page opens in your browser: connect YouTube (about ten
-minutes once), and optionally an OpenAI key for thumbnail art and an ElevenLabs key for
-narration. A few clickable questions build your channel profile.
+**2. Open a local session.** In the desktop app's Code tab, start a new session, set the
+environment selector (the first control under the message box) to **Local**, pick a folder on
+your computer, and say **"set up channelwright"**. A connect page opens in your browser:
+connect YouTube (about ten minutes once), and optionally an OpenAI key for thumbnail art and an
+ElevenLabs key for narration. A few clickable questions build your channel profile.
 
 **3. Describe the video you want.** Channelwright asks only what your prompt left open.
 

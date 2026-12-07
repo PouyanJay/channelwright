@@ -42,7 +42,7 @@ class SavedKeys(CliTestCase):
         os.environ["CLAUDE_CODE_REMOTE"] = "true"
         code, _output, err = self.run_cli("connect", "--no-browser", "--timeout", "1")
         self.assertEqual(code, 2)
-        self.assertIn("local session", err)
+        self.assertIn("to Local", err)
 
     def test_disconnect_removes_a_saved_key(self):
         from channelwright import keys

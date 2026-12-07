@@ -17,7 +17,7 @@ claude plugin install channelwright@channelwright
 
 The terminal install says two options are not yet set: those are the optional OpenAI and ElevenLabs keys, which the connect page also asks for. Avoid installing by typing these commands into a chat: Claude runs them in its own shell, which in a cloud session is not your computer.
 
-**Then** open a local session (the desktop app's Code tab, or `claude` in a terminal), start it fresh if it was already open, and say "set up channelwright". The skills are also slash commands, for example `/channelwright:setup` or `/channelwright:new-video`.
+**Then** start a new session in the desktop app's Code tab with the environment selector (the first control under the message box) set to **Local** and a folder on your computer picked, or run `claude` in a terminal, and say "set up channelwright". The skills are also slash commands, for example `/channelwright:setup` or `/channelwright:new-video`.
 
 **Use a local session.** A cloud session (Claude Code on the web, or a session the app runs in the cloud) works in a temporary workspace: the connect page cannot reach your browser, and a sign-in saved there is lost when it ends. Channelwright notices and asks you to switch. You can still use it there for writing work such as briefs, scripts and packaging.
 

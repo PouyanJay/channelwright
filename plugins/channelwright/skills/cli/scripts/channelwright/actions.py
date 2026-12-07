@@ -58,9 +58,12 @@ PUBLIC_REFUSAL = (
 CLOUD_SESSION_NOTE = (
     "This is a Claude Code cloud session. Channelwright belongs on the user's own computer: "
     "the connect page cannot open in their browser from here, and any sign-in or key saved in "
-    "this workspace is lost when it ends. Tell the user to open a local session (the Claude "
-    "desktop app's Code tab, or `claude` in a terminal on their computer), install the plugin "
-    "there, and say 'set up channelwright'."
+    "this workspace is lost when it ends. Tell the user how to switch: in the Claude desktop "
+    "app, start a new session in the Code tab, set the environment selector (the first control "
+    "under the message box) to Local, pick a folder on their computer, and say 'set up "
+    "channelwright' there. A plugin added on the app's Plugins screen is already available in "
+    "that session; if it is missing, they add it from + next to the message box, Add plugins. "
+    "In a terminal, `claude` on their computer works too."
 )
 PRIVACY_LOCK_URL = "https://support.google.com/youtube/contact/yt_api_form"
 PRIVACY_LOCK_HINT = (

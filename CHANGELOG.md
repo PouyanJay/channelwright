@@ -7,6 +7,7 @@ All notable changes are recorded here. Versions follow [Semantic Versioning](htt
 ### Changed
 
 - Install instructions lead with the Claude app's Plugins screen, which saves the plugin to the claude.ai account and syncs it to Claude Code with nothing to type. The desktop app's **+** menu and the terminal follow as alternatives, and the docs warn against installing by typing commands into a chat.
+- In a cloud session, channelwright now tells the user to start a Code tab session with the environment selector set to Local and a folder on their computer, instead of reinstalling from a terminal. The install docs name the same steps.
 
 ### Fixed
 
