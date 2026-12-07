@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- Install instructions lead with the Claude app's Plugins screen, which saves the plugin to the claude.ai account and syncs it to Claude Code with nothing to type. The desktop app's **+** menu and the terminal follow as alternatives, and the docs warn against installing by typing commands into a chat.
+
 ## 0.3.1
 
 ### Added

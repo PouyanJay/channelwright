@@ -4,14 +4,9 @@ Run a YouTube channel from a conversation with Claude. Channelwright takes a vid
 
 ## Install
 
-Install it in a local session on your own computer (the Claude desktop app's Code tab, or `claude` in a terminal), not in a cloud session:
+In the Claude app: **Customize** (or **Plugins**) in the sidebar, **Add marketplace**, paste `https://github.com/PouyanJay/channelwright`, and install channelwright. It syncs to Claude Code on your computer through your claude.ai account. Then open a local session (the desktop app's Code tab, or `claude` in a terminal) and say "set up channelwright".
 
-```
-claude plugin marketplace add PouyanJay/channelwright
-claude plugin install channelwright@channelwright
-```
-
-In the desktop app's message box, put `!` in front of each. In Claude Code in a terminal, `/plugin install channelwright --marketplace PouyanJay/channelwright` does both. Then start a new session so the tools load.
+From a terminal instead: `claude plugin marketplace add PouyanJay/channelwright`, then `claude plugin install channelwright@channelwright`.
 
 ## Use it
 

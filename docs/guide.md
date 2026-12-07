@@ -4,29 +4,24 @@ Everything about running channelwright that does not fit on the front page: inst
 
 ## Install
 
-Install channelwright where Claude runs **on your own computer**: a local session in the Claude desktop app's Code tab, or `claude` in a terminal. Your YouTube sign-in and keys are saved on that computer, and the connect page opens in your browser there.
+**Recommended: the Claude app's Plugins screen.** Open **Customize** (or **Plugins**) in the sidebar, choose **Add marketplace**, paste `https://github.com/PouyanJay/channelwright`, and install channelwright. It is saved to your claude.ai account and syncs to Claude Code sessions signed in with that account: terminal sessions (Claude Code 2.1.273 or later) pick it up the next time they start, and cloud sessions and Cowork download it when they start. Nothing to type.
 
-1. **Install the plugin.** In Claude Code in a terminal, type:
+**From the desktop app's Code tab.** In a local session, click **+** next to the prompt box, then **Add plugins** (or **Plugins**, **Browse plugins**), and add the marketplace `PouyanJay/channelwright`. This installs it on your computer only.
 
-   ```
-   /plugin install channelwright --marketplace PouyanJay/channelwright
-   ```
+**From a terminal.** In Claude Code, `/plugin install channelwright --marketplace PouyanJay/channelwright`. In a plain shell, or on Claude Code older than 2.1.275:
 
-   In the desktop app's Code tab, or on Claude Code older than 2.1.275, run these two commands instead. In the desktop app's message box, put `!` in front of each so it runs on your computer.
+```
+claude plugin marketplace add PouyanJay/channelwright
+claude plugin install channelwright@channelwright
+```
 
-   ```
-   claude plugin marketplace add PouyanJay/channelwright
-   claude plugin install channelwright@channelwright
-   ```
+The terminal install says two options are not yet set: those are the optional OpenAI and ElevenLabs keys, which the connect page also asks for. Avoid installing by typing these commands into a chat: Claude runs them in its own shell, which in a cloud session is not your computer.
 
-2. **Skip or fill in the keys.** Claude Code asks for optional OpenAI and ElevenLabs keys; you can leave them empty and add them on the connect page later.
-3. **Start a new session** so the plugin's tools load, then say "set up channelwright".
+**Then** open a local session (the desktop app's Code tab, or `claude` in a terminal), start it fresh if it was already open, and say "set up channelwright". The skills are also slash commands, for example `/channelwright:setup` or `/channelwright:new-video`.
 
-The skills are also slash commands, for example `/channelwright:setup` or `/channelwright:new-video`.
+**Use a local session.** A cloud session (Claude Code on the web, or a session the app runs in the cloud) works in a temporary workspace: the connect page cannot reach your browser, and a sign-in saved there is lost when it ends. Channelwright notices and asks you to switch. You can still use it there for writing work such as briefs, scripts and packaging.
 
-**Not in a cloud session.** A cloud session (Claude Code on the web, or a session the app runs in the cloud) works in a temporary workspace: the connect page cannot reach your browser, and a sign-in saved there is lost when the session ends. Channelwright notices and asks you to switch to a local session. You can still use it there for writing work such as briefs, scripts and packaging.
-
-**Claude app chat.** Customize, Plugins, Add, then *Add marketplace* with `https://github.com/PouyanJay/channelwright`, or *Upload plugin* with `channelwright.zip` from the [Releases page](https://github.com/PouyanJay/channelwright/releases). Chat runs the skills but not the plugin's tools, so it cannot connect YouTube.
+**Archive.** *Upload plugin* on the Plugins screen also takes `channelwright.zip` from the [Releases page](https://github.com/PouyanJay/channelwright/releases).
 
 ## Requirements
 

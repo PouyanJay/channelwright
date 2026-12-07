@@ -87,36 +87,23 @@ The design decisions and their reasons are in [docs/architecture.md](docs/archit
 
 ## Quick start
 
-You need Python 3.11 or newer and a Google account that owns a YouTube channel. Install it where
-Claude runs **on your own computer**: a local session in the Claude desktop app's Code tab, or
-`claude` in a terminal. Not a cloud session: its workspace is temporary and cannot show you the
-connect page.
+You need Python 3.11 or newer and a Google account that owns a YouTube channel.
 
-**1. Install.** In Claude Code in a terminal:
+**1. Add it in the Claude app.** Open **Customize** (or **Plugins**) in the sidebar, choose
+**Add marketplace**, paste `https://github.com/PouyanJay/channelwright`, then install
+channelwright. The plugin is saved to your claude.ai account and syncs by itself to Claude Code
+on your computer, so there is nothing to type in a terminal or a chat.
 
-```
-/plugin install channelwright --marketplace PouyanJay/channelwright
-```
-
-In the desktop app's Code tab, type each of these in the message box with `!` in front, so they
-run on your computer:
-
-```
-claude plugin marketplace add PouyanJay/channelwright
-claude plugin install channelwright@channelwright
-```
-
-Claude Code asks for an OpenAI and an ElevenLabs key during install. Both are optional; leave
-them empty and add them later on the connect page if you prefer.
-
-**2. Start a new session** so the plugin's tools load.
-
-**3. Say "set up channelwright".** A connect page opens in your browser: connect YouTube (about
-ten minutes once), and optionally an OpenAI key for thumbnail art and an ElevenLabs key for
+**2. Open a local session** in the desktop app's Code tab (or run `claude` in a terminal) and
+say **"set up channelwright"**. A connect page opens in your browser: connect YouTube (about ten
+minutes once), and optionally an OpenAI key for thumbnail art and an ElevenLabs key for
 narration. A few clickable questions build your channel profile.
 
-**4. Describe the video you want.** Channelwright asks only what your prompt left open. Other
-install options, and where it does and does not run, are in the [user guide](docs/guide.md).
+**3. Describe the video you want.** Channelwright asks only what your prompt left open.
+
+Use a local session, not a cloud one: a cloud workspace cannot show you the connect page, and a
+sign-in saved there is lost when it ends. Channelwright tells you if you are in one. Other ways
+to install, and where it does and does not run, are in the [user guide](docs/guide.md).
 
 ## Safety
 
